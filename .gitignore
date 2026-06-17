@@ -8,7 +8,6 @@ pb_data/
 pb_migrations/
 
 # Go
-*.exe
 *.exe~
 *.dll
 *.so
@@ -17,12 +16,19 @@ pb_migrations/
 *.out
 vendor/
 
+# Local dependencies (use go mod replace for development)
+PocketFlowGo-main/
+
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
+
+# History files
+.history/
+.history-files/
 
 # OS
 .DS_Store
