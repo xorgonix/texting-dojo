@@ -1,0 +1,33 @@
+# Binaries
+texting-dojo.exe
+pocketbase.exe
+*.exe
+
+# PocketBase data
+pb_data/
+pb_migrations/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+tmp/
+temp/
