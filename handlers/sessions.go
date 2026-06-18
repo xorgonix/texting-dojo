@@ -65,7 +65,7 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 		data := map[string]any{
 			"title":     "New Session",
 			"content":   "new_session",
-			"user":      GetAuthRecord(e),
+			"user":      GetAuthRecord(e, app),
 			"scenarios": scenarios,
 			"personas":  personas,
 		}
@@ -79,7 +79,7 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 func createSessionHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
 		}
@@ -170,7 +170,7 @@ func createSessionHandler(app core.App) func(e *core.RequestEvent) error {
 
 func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			e.Response.Header().Set("HX-Redirect", "/login")
 			return e.String(http.StatusUnauthorized, "")
@@ -240,7 +240,7 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 func sendMessageHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
 		}
@@ -346,7 +346,7 @@ func sendMessageHandler(app core.App) func(e *core.RequestEvent) error {
 
 func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			return e.String(http.StatusOK, "")
 		}
@@ -398,7 +398,7 @@ func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 
 func endSessionHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
 		}

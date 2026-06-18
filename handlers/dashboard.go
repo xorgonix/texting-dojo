@@ -8,7 +8,7 @@ import (
 
 func dashboardHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 
 		var sessions []map[string]any
 		if user != nil {

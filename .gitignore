@@ -37,3 +37,7 @@ Thumbs.db
 # Temporary
 tmp/
 temp/
+
+# Codebase dump
+codebase_dump.txt
+dump_codebase.sh

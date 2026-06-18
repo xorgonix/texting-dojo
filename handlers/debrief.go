@@ -112,7 +112,7 @@ func getStringArray(m map[string]any, key string) []string {
 
 func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			e.Response.Header().Set("HX-Redirect", "/login")
 			return e.String(http.StatusUnauthorized, "")
@@ -193,7 +193,7 @@ func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 func generateDebriefHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e)
+		user := GetAuthRecord(e, app)
 		if user == nil {
 			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
 		}

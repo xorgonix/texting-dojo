@@ -31,6 +31,8 @@ func RegisterRoutes(app core.App) {
 		e.Router.GET("/register", registerPageHandler)
 		e.Router.POST("/register", registerHandler(e.App))
 		e.Router.GET("/logout", logoutHandler)
+		e.Router.GET("/registered", registeredPageHandler(e.App))
+		e.Router.GET("/logged-in", loggedInPageHandler(e.App))
 		e.Router.GET("/session/new", newSessionPageHandler(e.App))
 		e.Router.POST("/session/new", createSessionHandler(e.App))
 		e.Router.GET("/session/{id}", chatPageHandler(e.App))

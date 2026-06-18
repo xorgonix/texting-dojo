@@ -36,9 +36,20 @@ func RenderPage(e *core.RequestEvent, pageName string, data map[string]any) erro
 	return e.HTML(http.StatusOK, html)
 }
 
-func GetAuthRecord(e *core.RequestEvent) *core.Record {
+func GetAuthRecord(e *core.RequestEvent, app core.App) *core.Record {
 	if e.Auth != nil {
 		return e.Auth
 	}
-	return nil
+	if app == nil {
+		return nil
+	}
+	cookie, err := e.Request.Cookie("auth_cookie")
+	if err != nil || cookie.Value == "" {
+		return nil
+	}
+	record, err := app.FindAuthRecordByToken(cookie.Value, core.TokenTypeAuth)
+	if err != nil {
+		return nil
+	}
+	return record
 }

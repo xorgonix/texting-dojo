@@ -14,7 +14,9 @@ daisyui.css includes light and dark themes. For other themes, add themes.css fil
 
 
 
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+<link href="https://cdn.jsdelivr.net/npm/dais
+\
+\yui@5/themes.css" rel="stylesheet" type="text/css" />
 
 
 

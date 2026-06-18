@@ -3,18 +3,22 @@
     <div class="card bg-base-200 shadow-sm">
         <div class="card-body">
             <h2 class="card-title text-2xl justify-center mb-4">Create Account</h2>
+            <div id="error-msg"></div>
             <form hx-post="/register" hx-target="#error-msg" hx-swap="innerHTML">
                 <fieldset class="fieldset">
                     <label class="label">Name</label>
-                    <input type="text" name="name" placeholder="Your name" class="input w-full" required />
+                    <input type="text" name="name" placeholder="Your name" class="input w-full" required
+                        oninput="document.getElementById('error-msg').innerHTML=''" />
                     <label class="label mt-2">Email</label>
-                    <input type="email" name="email" placeholder="you@example.com" class="input w-full" required />
+                    <input type="email" name="email" placeholder="you@example.com" class="input w-full" required
+                        oninput="document.getElementById('error-msg').innerHTML=''" />
                     <label class="label mt-2">Password</label>
-                    <input type="password" name="password" placeholder="••••••••" class="input w-full" minlength="8" required />
+                    <input type="password" name="password" placeholder="••••••••" class="input w-full" minlength="8" required
+                        oninput="document.getElementById('error-msg').innerHTML=''" />
                     <label class="label mt-2">Confirm Password</label>
-                    <input type="password" name="passwordConfirm" placeholder="••••••••" class="input w-full" minlength="8" required />
+                    <input type="password" name="passwordConfirm" placeholder="••••••••" class="input w-full" minlength="8" required
+                        oninput="document.getElementById('error-msg').innerHTML=''" />
                 </fieldset>
-                <div id="error-msg" class="mt-2"></div>
                 <button type="submit" class="btn btn-primary w-full mt-4">Create Account</button>
             </form>
             <div class="divider">OR</div>
