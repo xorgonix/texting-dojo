@@ -86,12 +86,28 @@ func BuildConversationHistory(app core.App, sessionId string) ([]llm.Conversatio
 
 	var history []llm.ConversationMessage
 	for _, r := range records {
+		speaker := r.GetString("speaker")
+		if !isConversationSpeaker(speaker) {
+			continue
+		}
 		history = append(history, llm.ConversationMessage{
-			Role:    r.GetString("speaker"),
+			Role:    speaker,
 			Content: r.GetString("content"),
 		})
 	}
 	return history, nil
+}
+
+func isConversationSpeaker(speaker string) bool {
+	return speaker == "user" || speaker == "persona"
+}
+
+func conversationTranscript(history []llm.ConversationMessage) string {
+	var b strings.Builder
+	for _, message := range history {
+		fmt.Fprintf(&b, "%s: %s\n", message.Role, message.Content)
+	}
+	return b.String()
 }
 
 func ParsePersonaState(stateJSON string) llm.PersonaState {

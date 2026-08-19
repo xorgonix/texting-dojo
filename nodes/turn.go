@@ -6,6 +6,7 @@ import (
 	pf "github.com/lalolv/PocketFlowGo"
 	"github.com/pocketbase/pocketbase/core"
 
+	"texting-dojo/internal/debuglog"
 	"texting-dojo/llm"
 )
 
@@ -528,6 +529,7 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 			if err != nil {
 				return nil, fmt.Errorf("failed to load history: %w", err)
 			}
+			debuglog.Printf("debrief: analyzing persisted conversation session_id=%s messages=%d transcript=%q", sessionID, len(history), conversationTranscript(history))
 
 			finalState := ParsePersonaState(session.GetString("current_state_json"))
 			prompt := llm.BuildDebriefPrompt(
