@@ -1,6 +1,10 @@
 package models
 
-import "github.com/pocketbase/pocketbase/core"
+import (
+	"fmt"
+
+	"github.com/pocketbase/pocketbase/core"
+)
 
 func archetypesCollection() *core.Collection {
 	col := core.NewBaseCollection("archetypes")
@@ -85,7 +89,7 @@ func sessionsCollection() *core.Collection {
 		&core.EditorField{Name: "objective"},
 		&core.JSONField{Name: "current_state_json"},
 		&core.EditorField{Name: "session_summary_md"},
-		&core.SelectField{Name: "status", Values: []string{"active", "completed", "abandoned"}},
+		&core.SelectField{Name: "status", Values: []string{"active", "completed", "abandoned", "archived"}},
 		&core.DateField{Name: "started_at"},
 		&core.DateField{Name: "ended_at"},
 	)
@@ -314,10 +318,30 @@ func RegisterCollections(app core.App) error {
 	if err := addDebriefSnapshotFields(app); err != nil {
 		return err
 	}
+	if err := addArchivedSessionStatus(app); err != nil {
+		return err
+	}
 
 	return nil
 }
 
+func addArchivedSessionStatus(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("sessions")
+	if err != nil {
+		return err
+	}
+	field, ok := col.Fields.GetByName("status").(*core.SelectField)
+	if !ok {
+		return fmt.Errorf("sessions.status must be a select field")
+	}
+	for _, value := range field.Values {
+		if value == "archived" {
+			return nil
+		}
+	}
+	field.Values = append(field.Values, "archived")
+	return app.Save(col)
+}
 func addDebriefSnapshotFields(app core.App) error {
 	col, err := app.FindCollectionByNameOrId("debriefs")
 	if err != nil {

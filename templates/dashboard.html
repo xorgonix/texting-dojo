@@ -73,10 +73,14 @@
             <div class="card-body">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="card-title">Recent practice log</h2>
-                        <p class="text-base-content/60">Open the last few sessions or jump back into the debrief.</p>
+                        <h2 class="card-title">{{if .ShowArchived}}Archived practice{{else}}Recent practice log{{end}}</h2>
+                        <p class="text-base-content/60">{{if .ShowArchived}}Restore a session or permanently delete it.{{else}}Open the last few sessions or jump back into the debrief.{{end}}</p>
                     </div>
-                    <span class="badge badge-outline tooltip tooltip-left" data-tip="Sessions still in progress">{{.ActiveSessions}} active</span>
+                    {{if .ShowArchived}}
+                    <a href="/dashboard" class="btn btn-sm btn-ghost">Back to recent</a>
+                    {{else}}
+                    <a href="/dashboard?view=archived" class="btn btn-sm btn-ghost tooltip tooltip-left" data-tip="Archived sessions remain recoverable">Archived{{if .ArchivedSessions}} ({{.ArchivedSessions}}){{end}}</a>
+                    {{end}}
                 </div>
                 <div class="mt-4 overflow-hidden rounded-xl border border-base-300 bg-base-100">
                     {{if .Sessions}}
@@ -103,17 +107,23 @@
                             <p class="mt-1 text-sm text-base-content/50">No messages yet</p>
                             {{end}}
                         </div>
-                        <div class="flex shrink-0 items-center gap-2">
+                        <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                            {{if eq .Status "archived"}}
+                            <button type="button" hx-post="/session/{{.Id}}/restore" hx-confirm="Restore this session to your recent practice log?" hx-disabled-elt="this" class="btn btn-sm btn-ghost">Restore</button>
+                            <button type="button" hx-post="/session/{{.Id}}/delete" hx-confirm="Permanently delete this archived practice, including its messages and debrief? This cannot be undone." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-error">Delete</button>
+                            {{else}}
                             <a href="/session/{{.Id}}" class="btn btn-sm btn-ghost">{{if eq .Status "active"}}Continue{{else}}Open{{end}}</a>
                             {{if .HasDebrief}}
                             <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline">Debrief</a>
+                            {{end}}
+                            <button type="button" hx-post="/session/{{.Id}}/archive" hx-confirm="Archive this practice? You can restore it later from Archived." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-base-content/60">Archive</button>
                             {{end}}
                         </div>
                     </div>
                     {{end}}
                     {{else}}
                     <div class="p-4 text-sm text-base-content/60">
-                        No sessions yet. <a href="/session/new" class="link link-primary">Start a practice run.</a>
+                        {{if .ShowArchived}}No archived sessions.{{else}}No sessions yet. <a href="/session/new" class="link link-primary">Start a practice run.</a>{{end}}
                     </div>
                     {{end}}
                 </div>

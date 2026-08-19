@@ -69,6 +69,9 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.GET("/session/{id}/debrief", debriefPageHandler(e.App))
 		e.Router.POST("/session/{id}/debrief", generateDebriefHandler(e.App, engine))
 		e.Router.POST("/session/{id}/replay", replaySessionHandler(e.App, engine))
+		e.Router.POST("/session/{id}/archive", archiveSessionHandler(e.App, true))
+		e.Router.POST("/session/{id}/restore", archiveSessionHandler(e.App, false))
+		e.Router.POST("/session/{id}/delete", deleteSessionHandler(e.App))
 
 		return e.Next()
 	})

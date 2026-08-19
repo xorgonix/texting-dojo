@@ -226,7 +226,7 @@ func TestDashboardPracticeLogIsCompactAndInformative(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderTemplate(dashboard.html) error = %v", err)
 	}
-	for _, want := range []string{"8 messages", "That sounds fun.", "Continue", "saved user/persona messages"} {
+	for _, want := range []string{"8 messages", "That sounds fun.", "Continue", "Archive", "Archived", "/session/session123/archive", "saved user/persona messages"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered dashboard log missing %q", want)
 		}

@@ -4,16 +4,30 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-func loadDashboardData(app core.App, user *core.Record) *DashboardPageView {
+func loadDashboardData(app core.App, user *core.Record, showArchived bool) *DashboardPageView {
+	filter := "user = {:userId} && status != 'archived'"
+	if showArchived {
+		filter = "user = {:userId} && status = 'archived'"
+	}
 	records, err := app.FindRecordsByFilter(
 		"sessions",
-		"user = {:userId}",
+		filter,
 		"-started_at",
 		10, 0,
 		map[string]any{"userId": user.Id},
 	)
 	if err != nil {
 		app.Logger().Error("dashboard: failed to load sessions for user", "userId", user.Id, "error", err)
+	}
+	archivedRecords, archivedErr := app.FindRecordsByFilter(
+		"sessions",
+		"user = {:userId} && status = 'archived'",
+		"",
+		500, 0,
+		map[string]any{"userId": user.Id},
+	)
+	if archivedErr != nil {
+		app.Logger().Error("dashboard: failed to count archived sessions for user", "userId", user.Id, "error", archivedErr)
 	}
 	var sessions []SessionSummaryView
 	var completedSessions int
@@ -173,6 +187,8 @@ func loadDashboardData(app core.App, user *core.Record) *DashboardPageView {
 		Content:            "dashboard",
 		User:               user,
 		Sessions:           sessions,
+		ShowArchived:       showArchived,
+		ArchivedSessions:   len(archivedRecords),
 		Scenarios:          scenarios,
 		TotalSessions:      len(records),
 		CompletedSessions:  completedSessions,
@@ -198,6 +214,6 @@ func dashboardHandler(app core.App) func(e *core.RequestEvent) error {
 			return err
 		}
 
-		return RenderPage(e, "dashboard.html", loadDashboardData(app, user))
+		return RenderPage(e, "dashboard.html", loadDashboardData(app, user, e.Request.URL.Query().Get("view") == "archived"))
 	}
 }

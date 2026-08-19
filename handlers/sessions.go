@@ -617,6 +617,131 @@ func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Req
 	}
 }
 
+func deleteSessionHandler(app core.App) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user := GetAuthRecord(e, app)
+		if user == nil {
+			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
+		}
+
+		sessionID := e.Request.PathValue("id")
+		session, err := loadOwnedSession(app, sessionID, user.Id)
+		if err != nil {
+			if errors.Is(err, ErrForbiddenSession) {
+				return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
+			}
+			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
+		}
+
+		if session.GetString("status") != "archived" {
+			return e.HTML(http.StatusBadRequest, "<div class='alert alert-warning'>Archive this session before permanently deleting it.</div>")
+		}
+
+		if err := app.RunInTransaction(func(txApp core.App) error {
+			if err := deleteRecordsForSession(txApp, "messages", sessionID); err != nil {
+				return err
+			}
+			if err := deleteRecordsForSession(txApp, "scheduled_messages", sessionID); err != nil {
+				return err
+			}
+			if err := deleteRecordsForSession(txApp, "debriefs", sessionID); err != nil {
+				return err
+			}
+			if err := deleteRecordsForSession(txApp, "session_memories", sessionID); err != nil {
+				return err
+			}
+			if err := deleteRecordsForSession(txApp, "memory_events", sessionID); err != nil {
+				return err
+			}
+
+			runs, err := txApp.FindRecordsByFilter("flow_runs", "session = {:sessionId}", "", 500, 0, map[string]any{"sessionId": sessionID})
+			if err != nil {
+				return err
+			}
+			for _, run := range runs {
+				steps, err := txApp.FindRecordsByFilter("flow_steps", "flow_run = {:flowRunId}", "", 500, 0, map[string]any{"flowRunId": run.Id})
+				if err != nil {
+					return err
+				}
+				for _, step := range steps {
+					if err := txApp.Delete(step); err != nil {
+						return err
+					}
+				}
+				if err := txApp.Delete(run); err != nil {
+					return err
+				}
+			}
+			txSession, err := txApp.FindRecordById("sessions", sessionID)
+			if err != nil {
+				return err
+			}
+			return txApp.Delete(txSession)
+		}); err != nil {
+			app.Logger().Error("Failed to delete session", "error", err, "sessionId", sessionID, "userId", user.Id)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not delete this session. Nothing was removed.</div>")
+		}
+
+		return redirectOrHXRedirect(e, "/dashboard")
+	}
+}
+
+func archiveSessionHandler(app core.App, archive bool) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user := GetAuthRecord(e, app)
+		if user == nil {
+			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
+		}
+
+		session, err := loadOwnedSession(app, e.Request.PathValue("id"), user.Id)
+		if err != nil {
+			if errors.Is(err, ErrForbiddenSession) {
+				return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
+			}
+			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
+		}
+
+		if archive {
+			pending, err := app.FindRecordsByFilter("scheduled_messages", "session = {:sessionId} && status = 'pending'", "", 500, 0, map[string]any{"sessionId": session.Id})
+			if err != nil {
+				app.Logger().Error("Failed to find pending scheduled messages while archiving", "error", err, "sessionId", session.Id)
+				return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not archive this session.</div>")
+			}
+			for _, scheduled := range pending {
+				scheduled.Set("status", "cancelled")
+				if err := app.Save(scheduled); err != nil {
+					app.Logger().Error("Failed to cancel scheduled message while archiving", "error", err, "sessionId", session.Id, "scheduledMessageId", scheduled.Id)
+					return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not archive this session.</div>")
+				}
+			}
+			session.Set("status", "archived")
+		} else {
+			if session.GetString("status") != "archived" {
+				return redirectOrHXRedirect(e, "/dashboard")
+			}
+			session.Set("status", "completed")
+		}
+		if err := app.Save(session); err != nil {
+			app.Logger().Error("Failed to change session archive status", "error", err, "sessionId", session.Id, "userId", user.Id)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not update this session.</div>")
+		}
+
+		return redirectOrHXRedirect(e, "/dashboard")
+	}
+}
+func deleteRecordsForSession(app core.App, collection, sessionID string) error {
+	records, err := app.FindRecordsByFilter(collection, "session = {:sessionId}", "", 500, 0, map[string]any{"sessionId": sessionID})
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		if err := app.Delete(record); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func shouldGeneratePersonaOpening(initiator string) bool {
 	return initiator == "persona"
 }

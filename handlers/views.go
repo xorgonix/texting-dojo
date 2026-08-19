@@ -110,6 +110,8 @@ type DashboardPageView struct {
 	Content            string
 	User               *core.Record
 	Sessions           []SessionSummaryView
+	ShowArchived       bool
+	ArchivedSessions   int
 	Scenarios          []ScenarioView
 	TotalSessions      int
 	CompletedSessions  int
