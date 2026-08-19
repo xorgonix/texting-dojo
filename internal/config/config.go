@@ -26,6 +26,7 @@ type LLMConfig struct {
 	APIKey         string `json:"api_key"`
 	Model          string `json:"model"`
 	TimeoutSeconds int    `json:"timeout_seconds"`
+	UseServerHost  bool   `json:"use_server_host"`
 }
 
 type SchedulerConfig struct {

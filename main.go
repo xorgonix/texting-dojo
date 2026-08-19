@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/url"
 	"os"
 	"strings"
 
@@ -21,6 +22,10 @@ const configPath = "config.json"
 func main() {
 	cfg, err := config.Load(configPath)
 	if err != nil {
+		log.Fatal(err)
+	}
+	machineIP := primaryIPv4Address()
+	if err := useServerHostForLLM(&cfg, machineIP); err != nil {
 		log.Fatal(err)
 	}
 	debuglog.SetEnabled(cfg.Debug)
@@ -53,7 +58,7 @@ func main() {
 	services := handlers.NewAppServices(app, cfg)
 	handlers.RegisterRoutes(app, services)
 	debuglog.Printf("startup: services and routes registered")
-	logStartupURLs(cfg.Server.HTTPAddress)
+	logStartupURLs(cfg.Server.HTTPAddress, machineIP)
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
@@ -67,8 +72,28 @@ func configuredArgs(args []string, cfg config.Config) ([]string, error) {
 	return []string{args[0], "serve", "--http=" + cfg.Server.HTTPAddress}, nil
 }
 
-func logStartupURLs(address string) {
-	endpoint, err := startupURL(address, primaryIPv4Address())
+func useServerHostForLLM(cfg *config.Config, machineIP net.IP) error {
+	if !cfg.LLM.UseServerHost {
+		return nil
+	}
+	if machineIP == nil || machineIP.To4() == nil || machineIP.IsLoopback() || machineIP.IsLinkLocalUnicast() {
+		return fmt.Errorf("llm.use_server_host requires a usable LAN IPv4 address")
+	}
+	endpoint, err := url.Parse(cfg.LLM.BaseURL)
+	if err != nil {
+		return fmt.Errorf("parse llm.base_url: %w", err)
+	}
+	port := endpoint.Port()
+	if port == "" {
+		return fmt.Errorf("llm.base_url must include a port when llm.use_server_host is true")
+	}
+	endpoint.Host = net.JoinHostPort(machineIP.To4().String(), port)
+	cfg.LLM.BaseURL = strings.TrimRight(endpoint.String(), "/")
+	return nil
+}
+
+func logStartupURLs(address string, machineIP net.IP) {
+	endpoint, err := startupURL(address, machineIP)
 	if err != nil {
 		log.Printf("Server is listening on %s, but no LAN IPv4 address could be determined: %v", address, err)
 		return
