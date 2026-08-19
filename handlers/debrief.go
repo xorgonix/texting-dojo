@@ -3,7 +3,10 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"html"
 	"net/http"
+	"strings"
 
 	"texting-dojo/flows"
 	"texting-dojo/llm"
@@ -122,14 +125,43 @@ func generateDebriefHandler(app core.App, engine *llm.PersonaEngine) func(e *cor
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
 		}
 
-		_, err = generateDebrief(app, engine, sessionId)
+		debrief, err := generateDebrief(app, engine, sessionId)
 		if err != nil {
 			app.Logger().Error("Failed to generate debrief", "error", err, "sessionId", sessionId, "userId", user.Id)
 			e.Response.Header().Set("HX-Retarget", "#debrief-error")
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to generate the debrief. Please try again.</div>")
 		}
 
-		e.Response.Header().Set("HX-Redirect", "/session/"+sessionId+"/debrief")
-		return e.String(http.StatusOK, "")
+		return e.HTML(http.StatusOK, renderDebriefResult(debrief))
 	}
+}
+
+func renderDebriefResult(debrief *DebriefResult) string {
+	if debrief == nil {
+		return `<div id="debrief-result" class="alert alert-error">The debrief was empty. Please try again.</div>`
+	}
+
+	badgeClass, label := "badge-error", "Needs Work"
+	switch debrief.OverallResult {
+	case "success":
+		badgeClass, label = "badge-success", "Success"
+	case "partial":
+		badgeClass, label = "badge-warning", "Partial Success"
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, `<div id="debrief-result" class="space-y-6"><div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Overall Result</h2><div class="badge %s badge-lg">%s</div></div></div>`, badgeClass, label)
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Coach Summary</h2><div class="prose prose-sm max-w-none">%s</div></div></div>`, html.EscapeString(debrief.CoachSummary))
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Persona's Perspective</h2><p class="text-sm text-base-content/80 italic">%s</p></div></div>`, html.EscapeString(debrief.PersonaPerspective))
+	b.WriteString(`<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title text-success">Strengths</h2><ul class="list-disc list-inside space-y-1">`)
+	for _, value := range debrief.Strengths {
+		fmt.Fprintf(&b, `<li class="text-sm">%s</li>`, html.EscapeString(value))
+	}
+	b.WriteString(`</ul></div></div><div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title text-warning">Areas for Improvement</h2><ul class="list-disc list-inside space-y-1">`)
+	for _, value := range debrief.Weaknesses {
+		fmt.Fprintf(&b, `<li class="text-sm">%s</li>`, html.EscapeString(value))
+	}
+	b.WriteString(`</ul></div></div></div>`)
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">What to Practice Next</h2><p class="text-sm">%s</p></div></div></div>`, html.EscapeString(debrief.RecommendedReplay))
+	return b.String()
 }

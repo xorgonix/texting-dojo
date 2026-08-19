@@ -12,10 +12,12 @@
                 <a href="/dashboard" class="btn btn-sm btn-outline tooltip tooltip-bottom" data-tip="Return to your dashboard">Dashboard</a>
                 <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-info tooltip tooltip-bottom" data-tip="View coaching feedback for this session">Debrief</a>
                 <button hx-post="/session/{{.Session.Id}}/end"
-                        hx-confirm="End this session?"
-                        hx-redirect="/dashboard"
+                        hx-confirm="End this session and generate its debrief?"
+                        hx-indicator="#end-spinner"
+                        hx-disabled-elt="this"
                         class="btn btn-sm btn-outline tooltip tooltip-bottom"
-                        data-tip="Finish this session so you can generate a debrief">
+                        data-tip="Finish this session and generate its debrief">
+                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
                     End Session
                 </button>
             </div>

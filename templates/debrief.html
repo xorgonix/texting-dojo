@@ -5,6 +5,7 @@
         <p class="text-base-content/60 mt-2">{{.Session.ScenarioName}} with {{.Session.PersonaName}}</p>
     </div>
 
+    <div id="debrief-result">
     {{if .Debrief}}
     <div class="space-y-6">
         <!-- Overall Result -->
@@ -80,15 +81,19 @@
             <div id="debrief-error" class="mt-4"></div>
             <div class="card-actions justify-center mt-4">
                 <button hx-post="/session/{{.Session.Id}}/debrief"
+                        hx-target="#debrief-result"
+                        hx-swap="outerHTML"
                         hx-indicator="#debrief-spinner"
+                        hx-disabled-elt="this"
                         class="btn btn-primary">
-                    <span id="debrief-spinner" class="loading loading-spinner loading-sm hidden"></span>
+                    <span id="debrief-spinner" class="loading loading-spinner loading-sm htmx-indicator"></span>
                     Generate Debrief
                 </button>
             </div>
         </div>
     </div>
     {{end}}
+    </div>
 
     <div class="mt-8 flex flex-wrap gap-3 justify-center">
         <button hx-post="/session/{{.Session.Id}}/replay" class="btn btn-primary btn-sm sm:btn-md gap-2">Replay This Drill</button>

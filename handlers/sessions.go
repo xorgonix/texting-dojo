@@ -377,6 +377,22 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Type a message before sending.</div>")
 		}
 
+		latestMessages, err := app.FindRecordsByFilter(
+			"messages",
+			"session = {:sessionId}",
+			"-sequence",
+			1, 0,
+			map[string]any{"sessionId": sessionId},
+		)
+		if err != nil {
+			app.Logger().Error("Failed to check latest message", "error", err, "sessionId", sessionId)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not verify the previous message. Please try again.</div>")
+		}
+		if len(latestMessages) == 1 && latestMessages[0].GetString("speaker") == "user" && latestMessages[0].GetString("content") == content {
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusConflict, "<div class='alert alert-warning'>That message is already saved and is still waiting for a reply. It was not sent twice.</div>")
+		}
+
 		persona, _, err := loadPracticeRecords(app, session)
 		if err != nil {
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session context not found</div>")
@@ -413,6 +429,9 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 
 		if session.GetString("mode") == "training" {
 			if feedback := trainingCoachFeedback(result); feedback != "" {
+				if _, err := nodes.SaveMessage(app, session.Id, "coach", "coach_note", feedback); err != nil {
+					app.Logger().Error("Failed to save automatic coach note", "error", err, "sessionId", sessionId)
+				}
 				bubbles += fmt.Sprintf(`<div class="chat chat-start"><div class="chat-header text-xs text-info">Coach Note</div><div class="chat-bubble chat-bubble-secondary text-sm">%s</div></div>`, html.EscapeString(feedback))
 			}
 		}
@@ -587,7 +606,13 @@ func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Req
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to end the session. Please try again.</div>")
 		}
 
-		e.Response.Header().Set("HX-Redirect", "/dashboard")
+		if _, err := generateDebrief(app, engine, sessionId); err != nil {
+			app.Logger().Error("Session ended but debrief generation failed", "error", err, "sessionId", sessionId, "userId", user.Id)
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>The session ended, but the debrief could not be generated. Open Debrief to try again.</div>")
+		}
+
+		e.Response.Header().Set("HX-Redirect", "/session/"+sessionId+"/debrief")
 		return e.String(http.StatusOK, "")
 	}
 }
