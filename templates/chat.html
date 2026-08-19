@@ -81,13 +81,6 @@ function chatSession() {
         messageInput: '', isTyping: false, pendingMessageNode: null, pendingContent: '',
         init() {
             this.scrollToBottom();
-            document.body.addEventListener('htmx:beforeSend', (e) => {
-                if (!e.detail.pathInfo?.requestPath?.includes('/message')) return;
-                // HTMX has already serialized the field at this point, so the composer
-                // can clear without turning the outgoing request into an empty message.
-                this.messageInput = '';
-                this.$refs.messageForm.reset();
-            });
             document.body.addEventListener('htmx:afterRequest', (e) => {
                 const path = e.detail.pathInfo?.requestPath || '';
                 if (path.includes('/message')) {
@@ -101,6 +94,8 @@ function chatSession() {
                     }
                     this.pendingMessageNode = null;
                     this.pendingContent = '';
+                    this.messageInput = '';
+                    this.$refs.messageForm.reset();
                     this.scrollToBottom();
                 }
                 if (path.includes('/poll') || path.includes('/coach')) this.scrollToBottom();

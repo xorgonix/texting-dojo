@@ -156,7 +156,7 @@ func TestChatTemplateRendersCompactMobileChatFlow(t *testing.T) {
 	}
 	for _, want := range []string{
 		"h-[calc(100dvh-5rem)]", "Scenario details", "setTimeout(() => showMessage = true, 900)",
-		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask the coach", "Question for your coach", "hx-post=\"/session/session123/coach\"", "id=\"typing-anchor\"", "hx-target=\"#typing-anchor\"", "hx-swap=\"beforebegin\"", "queueMessage()", "data-lucide=\"send-horizontal\"", "htmx:beforeSend",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask the coach", "Question for your coach", "hx-post=\"/session/session123/coach\"", "id=\"typing-anchor\"", "hx-target=\"#typing-anchor\"", "hx-swap=\"beforebegin\"", "queueMessage()", "data-lucide=\"send-horizontal\"",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered mobile chat missing %q", want)
