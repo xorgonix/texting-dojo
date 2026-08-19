@@ -165,20 +165,28 @@ func personaBestFor(set, slug, name string) string {
 			return "Warm follow-up"
 		case "zoe", "riley":
 			return "Banter and energy"
-		case "maya", "nora":
+		case "maya", "nora", "marcus":
 			return "Slow build"
-		case "tessa", "brooke":
+		case "tessa", "brooke", "ethan":
 			return "Mixed signals"
+		case "liam":
+			return "Specific date invitations"
+		case "julian":
+			return "Pacing early excitement"
 		default:
 			switch name {
 			case "Emma", "Lena":
 				return "Warm follow-up"
 			case "Zoe", "Riley":
 				return "Banter and energy"
-			case "Maya", "Nora":
+			case "Maya", "Nora", "Marcus":
 				return "Slow build"
-			case "Tessa", "Brooke":
+			case "Tessa", "Brooke", "Ethan":
 				return "Mixed signals"
+			case "Liam":
+				return "Specific date invitations"
+			case "Julian":
+				return "Pacing early excitement"
 			default:
 				return "General practice"
 			}
@@ -247,6 +255,14 @@ func personaTextingHabit(set, slug string) string {
 			return "Calls out generic texting"
 		case "brooke":
 			return "Hot-and-cold pacing"
+		case "liam":
+			return "Warm, enthusiastic, vague plans"
+		case "marcus":
+			return "Short evening replies, workday gaps"
+		case "ethan":
+			return "Brief, minimal conversational hooks"
+		case "julian":
+			return "Frequent, high-energy early texts"
 		default:
 			return "Mixed texting rhythm"
 		}
