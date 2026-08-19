@@ -10,8 +10,8 @@
                 <span class="hidden text-xs text-base-content/55 sm:inline">{{.Session.Mode}}</span>
                 <a href="/dashboard" class="btn btn-ghost btn-sm" aria-label="Back to practice" title="Back to practice"><i data-lucide="arrow-left" class="size-4"></i></a>
                 <a href="/session/{{.Session.Id}}/debrief" class="btn btn-ghost btn-sm" aria-label="Open debrief" title="Open debrief"><i data-lucide="clipboard-check" class="size-4"></i></a>
-                <button hx-post="/session/{{.Session.Id}}/end" hx-confirm="End this session and generate its debrief?" hx-indicator="#end-spinner" hx-disabled-elt="this" class="btn btn-sm btn-outline gap-1">
-                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="hidden sm:inline">End</span><i data-lucide="flag" class="size-4 sm:hidden"></i>
+                <button hx-post="/session/{{.Session.Id}}/end" hx-target="#chat-error" hx-swap="innerHTML" hx-indicator="#end-spinner" hx-disabled-elt="this" @click="ending = true" class="btn btn-sm btn-outline gap-1">
+                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span x-show="!ending" class="hidden sm:inline">End</span><span x-show="ending" x-cloak class="hidden sm:inline">Generating…</span><i data-lucide="flag" class="size-4 sm:hidden"></i>
                 </button>
             </div>
         </div>
@@ -49,11 +49,11 @@
         {{if eq .Session.Status "active"}}
         <details class="mb-3 rounded-lg bg-base-200 px-3 py-2" open>
             <summary class="cursor-pointer text-sm font-medium">Ask the coach</summary>
-            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#coach-answer" hx-swap="innerHTML" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-2 flex gap-2">
+            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#typing-anchor" hx-swap="beforebegin" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-2 flex gap-2">
                 <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="Is this too much?" class="input input-bordered input-sm min-w-0 flex-1" required />
                 <button type="submit" class="btn btn-sm btn-secondary gap-1"><span id="coach-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="hidden sm:inline">Ask</span><i data-lucide="sparkles" class="size-4"></i></button>
             </form>
-            <div id="coach-answer" aria-live="polite"></div>
+
         </details>
         <form hx-post="/session/{{.Session.Id}}/message" hx-target="#typing-anchor" hx-swap="beforebegin" x-ref="messageForm" @submit="queueMessage()" class="flex gap-2">
             <textarea name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="textarea textarea-bordered min-h-12 min-w-0 flex-1 resize-none overflow-y-auto" rows="1" x-ref="messageInput" x-model="messageInput" :readonly="isTyping" @input="resizeComposer()" @keydown.enter="handleComposerKeydown($event)" x-init="resizeComposer()" required></textarea>
@@ -67,6 +67,7 @@
 
 <style>
 @media (max-width: 640px) { #messages .chat-bubble { max-width: 85%; } }
+.chat-bubble.no-tail::before { display: none; }
 </style>
 
 <script>
@@ -78,7 +79,7 @@ document.body.addEventListener('personaMessageSaved', function (event) {
 
 function chatSession() {
     return {
-        messageInput: '', isTyping: false, pendingMessageNode: null, pendingContent: '',
+        messageInput: '', isTyping: false, ending: false, pendingMessageNode: null, pendingContent: '',
         init() {
             this.scrollToBottom();
             document.body.addEventListener('htmx:afterRequest', (e) => {
@@ -98,6 +99,7 @@ function chatSession() {
                     this.$refs.messageForm.reset();
                     this.scrollToBottom();
                 }
+                if (path.includes('/end')) this.ending = false;
                 if (path.includes('/poll') || path.includes('/coach')) this.scrollToBottom();
             });
             document.body.addEventListener('htmx:responseError', (e) => {

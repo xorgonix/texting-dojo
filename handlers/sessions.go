@@ -440,7 +440,7 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 				if _, err := nodes.SaveMessage(app, session.Id, "coach", "coach_note", feedback); err != nil {
 					app.Logger().Error("Failed to save automatic coach note", "error", err, "sessionId", sessionId)
 				}
-				bubbles += fmt.Sprintf(`<div class="chat chat-start"><div class="chat-header text-xs text-info">Coach Note</div><div class="chat-bubble chat-bubble-secondary text-sm">%s</div></div>`, html.EscapeString(feedback))
+				bubbles += renderCoachBubble(feedback, "")
 			}
 		}
 		if result.PersonaMessageSequence > 0 {
@@ -510,8 +510,7 @@ func getCoachHintHandler(app core.App, engine *llm.PersonaEngine) func(e *core.R
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Coach generated a hint but could not save it. Try again.</div>")
 		}
 		app.Logger().Debug("Coach hint saved", "sessionId", sessionID, "sequence", savedHint.GetInt("sequence"), "hint", hint)
-		e.Response.Header().Set("HX-Redirect", "/session/"+sessionID)
-		return e.HTML(http.StatusOK, "")
+		return e.HTML(http.StatusOK, renderCoachBubble(hint, ""))
 	}
 }
 
@@ -579,9 +578,18 @@ func askCoachHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Reque
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Coach answered but it could not be saved. Try again.</div>")
 		}
 		app.Logger().Debug("Coach question answered", "sessionId", sessionID, "question", question, "answer", answer, "finishReason", choice.FinishReason)
-		return e.HTML(http.StatusOK, fmt.Sprintf("<div class='mt-3 rounded-lg border border-info/30 bg-info/10 p-3 text-sm'><p class='font-medium'>You asked</p><p class='mt-1 text-base-content/75'>%s</p><p class='mt-3 font-medium'>Coach</p><p class='mt-1 whitespace-pre-wrap'>%s</p></div>", html.EscapeString(question), html.EscapeString(answer)))
+		return e.HTML(http.StatusOK, renderCoachBubble(answer, question))
 	}
 }
+
+func renderCoachBubble(answer, question string) string {
+	var context string
+	if question != "" {
+		context = fmt.Sprintf(`<p class="mb-2 text-xs text-base-content/60">About: %s</p>`, html.EscapeString(question))
+	}
+	return fmt.Sprintf(`<div class="chat chat-start mb-3"><div class="chat-header text-xs text-info mb-1">Coach</div><div class="chat-bubble chat-bubble-secondary no-tail whitespace-pre-wrap text-sm">%s%s</div></div>`, context, html.EscapeString(answer))
+}
+
 func trainingCoachFeedback(result *flows.TurnResult) string {
 	if result == nil {
 		return ""

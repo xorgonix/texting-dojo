@@ -1,12 +1,24 @@
 package handlers
 
 import (
+	"strings"
 	"testing"
 
 	"texting-dojo/flows"
 	"texting-dojo/llm"
 )
 
+func TestRenderCoachBubbleUsesMessageStreamStyle(t *testing.T) {
+	html := renderCoachBubble("Try a specific invitation.", "Is this too vague?")
+	for _, want := range []string{"chat-start", "Coach", "no-tail", "Try a specific invitation.", "About: Is this too vague?"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("coach bubble missing %q", want)
+		}
+	}
+	if strings.Contains(html, "alert") {
+		t.Error("coach bubble should not render as an alert")
+	}
+}
 func TestShouldGeneratePersonaOpening(t *testing.T) {
 	tests := []struct {
 		initiator string
