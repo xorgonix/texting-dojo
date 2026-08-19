@@ -127,7 +127,7 @@ func TestNewSessionTemplateRendersTabsCardsModalAndDifficultyStates(t *testing.T
 	}
 }
 
-func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) {
+func TestChatTemplateRendersCompactMobileChatFlow(t *testing.T) {
 	workingDirectory, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -150,9 +150,8 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 		t.Fatalf("renderTemplate(chat.html) error = %v", err)
 	}
 	for _, want := range []string{
-		"h-[calc(100dvh-4rem)] flex flex-col", "px-3 py-4 space-y-3",
-		"Scenario Objective &amp; Hints", "setTimeout(() => showMessage = true, 1400)",
-		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask coach", "Question for your coach", "hx-post=\"/session/session123/coach\"", "hx-target=\"#messages\"", "hx-swap=\"beforeend\"",
+		"h-[calc(100dvh-5rem)]", "Scenario details", "setTimeout(() => showMessage = true, 900)",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask the coach", "Question for your coach", "hx-post=\"/session/session123/coach\"", "id=\"typing-anchor\"", "hx-target=\"#typing-anchor\"", "hx-swap=\"beforebegin\"", "queueMessage()", "data-lucide=\"send-horizontal\"", "htmx:beforeSend",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered mobile chat missing %q", want)

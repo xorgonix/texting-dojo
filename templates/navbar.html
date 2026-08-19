@@ -1,29 +1,58 @@
 {{define "navbar"}}
-<nav class="navbar flex-wrap gap-y-2 bg-base-200 shadow-sm" aria-label="Primary navigation">
-    <div class="navbar-start min-w-0 flex-1">
-        <a href="/dashboard" class="btn btn-ghost text-xl tooltip tooltip-bottom focus-visible:outline-2 focus-visible:outline-offset-2" data-tip="Go to your dashboard">Texting with Intention</a>
-    </div>
-    <div class="navbar-center hidden lg:flex">
-        <span class="text-sm text-base-content/60">Practice before you hit send</span>
-    </div>
-    <div class="navbar-end w-full justify-end gap-2 sm:w-auto">
+<nav class="border-b border-base-300 bg-base-100" aria-label="Primary navigation" x-data="{ menuOpen: false }">
+    <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4">
+        <a href="/dashboard" class="brand-font inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="Rehearse home">
+            <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content"><i data-lucide="message-square" class="size-4"></i></span>
+            Rehearse
+        </a>
+
         {{if .User}}
-        <a href="/dashboard" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Practice</a>
-        <a href="/people" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">People</a>
-        <a href="/debriefs" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Debriefs</a>
-        <a href="/help" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
-        <details class="dropdown dropdown-end">
-            <summary class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Account menu">Account</summary>
-            <ul class="dropdown-content menu bg-base-200 rounded-box z-10 w-52 p-2 shadow-sm">
-                <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
-                <li><a href="/logout">Log out</a></li>
-            </ul>
-        </details>
-        <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">New practice</a>
+        <div class="hidden items-center gap-1 md:flex">
+            <a href="/dashboard" class="btn btn-ghost btn-sm">Practice</a>
+            <a href="/people" class="btn btn-ghost btn-sm">People</a>
+            <a href="/debriefs" class="btn btn-ghost btn-sm">Debriefs</a>
+            <a href="/help" class="btn btn-ghost btn-sm" aria-label="Help"><i data-lucide="circle-help" class="size-4"></i></a>
+            <details class="dropdown dropdown-end">
+                <summary class="btn btn-ghost btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
+                <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                    <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
+                    <li><a href="/logout">Log out</a></li>
+                </ul>
+            </details>
+            <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm">New practice</a>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm md:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
+            <i data-lucide="menu" class="size-5"></i>
+        </button>
         {{else}}
-        <a href="/help" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
-        <a href="/login" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Login</a>
-        <a href="/register" class="btn btn-primary btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Create Account</a>
+        <div class="hidden items-center gap-1 sm:flex">
+            <a href="/help" class="btn btn-ghost btn-sm">Help</a>
+            <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
+            <a href="/register" class="btn btn-primary btn-sm">Create account</a>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm sm:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
+            <i data-lucide="menu" class="size-5"></i>
+        </button>
+        {{end}}
+    </div>
+
+    <div id="mobile-nav" x-show="menuOpen" x-cloak @click.outside="menuOpen = false" class="border-t border-base-300 bg-base-100 px-4 py-3 md:hidden">
+        {{if .User}}
+        <div class="grid gap-1">
+            <a href="/dashboard" class="btn btn-ghost justify-start">Practice</a>
+            <a href="/people" class="btn btn-ghost justify-start">People</a>
+            <a href="/debriefs" class="btn btn-ghost justify-start">Debriefs</a>
+            <a href="/help" class="btn btn-ghost justify-start">Help</a>
+            <a href="/session/new" class="btn btn-primary justify-start">New practice</a>
+            <div class="mt-2 border-t border-base-300 pt-3 text-sm text-base-content/60">{{.User.Email}}</div>
+            <a href="/logout" class="btn btn-ghost justify-start">Log out</a>
+        </div>
+        {{else}}
+        <div class="grid gap-1">
+            <a href="/help" class="btn btn-ghost justify-start">Help</a>
+            <a href="/login" class="btn btn-ghost justify-start">Log in</a>
+            <a href="/register" class="btn btn-primary justify-start">Create account</a>
+        </div>
         {{end}}
     </div>
 </nav>

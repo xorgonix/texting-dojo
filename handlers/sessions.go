@@ -402,11 +402,7 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 		if err != nil {
 			app.Logger().Error("Failed to generate persona reply", "error", err, "sessionId", sessionId, "userId", user.Id)
 			if result != nil && result.UserMessageRecordID != "" {
-				return e.HTML(http.StatusOK, fmt.Sprintf(`<div class="chat chat-end">
-					<div class="chat-header text-sm text-base-content/60 mb-1">You</div>
-					<div class="chat-bubble chat-bubble-primary">%s</div>
-				</div>
-				<div id="chat-error" hx-swap-oob="innerHTML"><div class="alert alert-error">Your message was sent, but the persona reply failed. Please try again.</div></div>`, html.EscapeString(content)))
+				return e.HTML(http.StatusOK, `<div id="chat-error" hx-swap-oob="innerHTML"><div class="alert alert-error">Your message was sent, but the persona reply failed. Please try again.</div></div>`)
 			}
 			e.Response.Header().Set("HX-Retarget", "#chat-error")
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to generate a reply. Please try again.</div>")
@@ -417,15 +413,11 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 			personaName = persona.GetString("name")
 		}
 
-		bubbles := fmt.Sprintf(`<div class="chat chat-end">
-			<div class="chat-header text-sm text-base-content/60 mb-1">You</div>
-			<div class="chat-bubble chat-bubble-primary">%s</div>
-		</div>
-		<div class="chat chat-start">
+		bubbles := fmt.Sprintf(`<div class="chat chat-start">
 			<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
 			<div class="chat-bubble">%s</div>
 		</div>
-		<div id="chat-error" hx-swap-oob="innerHTML"></div>`, html.EscapeString(content), html.EscapeString(personaName), html.EscapeString(result.PersonaReply))
+		<div id="chat-error" hx-swap-oob="innerHTML"></div>`, html.EscapeString(personaName), html.EscapeString(result.PersonaReply))
 
 		if session.GetString("mode") == "training" {
 			if feedback := trainingCoachFeedback(result); feedback != "" {

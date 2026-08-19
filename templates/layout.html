@@ -1,26 +1,45 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="rehearse">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}} - Texting with Intention</title>
+    <title>{{.Title}} - Rehearse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/lucide@0.468.0"></script>
     <script>
         document.body.addEventListener('htmx:beforeSwap', function (evt) {
-            if (evt.detail.xhr.status >= 400) {
-                evt.detail.shouldSwap = true;
-            }
+            if (evt.detail.xhr.status >= 400) evt.detail.shouldSwap = true;
         });
+        document.addEventListener('DOMContentLoaded', function () { lucide.createIcons({attrs: {'stroke-width': 2}}); });
+        document.body.addEventListener('htmx:afterSettle', function () { lucide.createIcons({attrs: {'stroke-width': 2}}); });
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <style>[x-cloak] { display: none !important; }</style>
+    <style>
+        :root, [data-theme="rehearse"] {
+            --color-primary: oklch(58% .23 260);
+            --color-primary-content: oklch(98% .01 260);
+            --color-secondary: oklch(68% .22 25);
+            --color-accent: oklch(78% .20 75);
+            --color-neutral: oklch(25% .04 260);
+            --color-base-100: oklch(99% .005 260);
+            --color-base-200: oklch(96% .01 260);
+            --color-base-300: oklch(92% .015 260);
+            --color-base-content: oklch(25% .04 260);
+        }
+        body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+        h1, h2, h3, .brand-font { font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="min-h-screen touch-manipulation bg-base-100 text-base-content">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-base-100 focus:px-4 focus:py-2 focus:shadow">Skip to main content</a>
     {{template "navbar" .}}
-    <main id="main-content" class="container mx-auto px-4 py-8">
+    <main id="main-content" class="container mx-auto px-4 py-5 sm:py-8">
         {{template "content" .}}
     </main>
 </body>

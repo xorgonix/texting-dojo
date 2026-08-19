@@ -1,184 +1,134 @@
 {{define "content"}}
-<div class="max-w-2xl mx-auto h-[calc(100dvh-4rem)] flex flex-col" x-data="chatSession()">
-    <!-- Session Header -->
-    <div class="bg-base-200 rounded-t-lg p-4 border-b border-base-300">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-lg font-semibold">{{.Session.ScenarioName}}</h1>
-                <p class="text-sm text-base-content/60">{{.Session.PersonaName}}</p>
+<div class="mx-auto flex h-[calc(100dvh-5rem)] max-w-2xl flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm" x-data="chatSession()">
+    <header class="border-b border-base-300 bg-base-100 px-4 py-3">
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-xs font-medium uppercase tracking-wide text-base-content/55">Practising with {{.Session.PersonaName}}</p>
+                <h1 class="mt-0.5 truncate text-lg font-semibold">{{.Session.ScenarioName}}</h1>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <span class="badge badge-sm">{{.Session.Mode}}</span>
-                <a href="/dashboard" class="btn btn-sm btn-outline tooltip tooltip-bottom" data-tip="Return to your dashboard">Dashboard</a>
-                <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-info tooltip tooltip-bottom" data-tip="View coaching feedback for this session">Debrief</a>
-                <button hx-post="/session/{{.Session.Id}}/end"
-                        hx-confirm="End this session and generate its debrief?"
-                        hx-indicator="#end-spinner"
-                        hx-disabled-elt="this"
-                        class="btn btn-sm btn-outline tooltip tooltip-bottom"
-                        data-tip="Finish this session and generate its debrief">
-                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
-                    End Session
+            <div class="flex shrink-0 items-center gap-1">
+                <span class="hidden text-xs text-base-content/55 sm:inline">{{.Session.Mode}}</span>
+                <a href="/dashboard" class="btn btn-ghost btn-sm" aria-label="Back to practice" title="Back to practice"><i data-lucide="arrow-left" class="size-4"></i></a>
+                <a href="/session/{{.Session.Id}}/debrief" class="btn btn-ghost btn-sm" aria-label="Open debrief" title="Open debrief"><i data-lucide="clipboard-check" class="size-4"></i></a>
+                <button hx-post="/session/{{.Session.Id}}/end" hx-confirm="End this session and generate its debrief?" hx-indicator="#end-spinner" hx-disabled-elt="this" class="btn btn-sm btn-outline gap-1">
+                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="hidden sm:inline">End</span><i data-lucide="flag" class="size-4 sm:hidden"></i>
                 </button>
             </div>
         </div>
-        <div class="collapse collapse-arrow bg-base-200/60 rounded-lg border border-base-300 my-1">
-            <input type="checkbox" />
-            <div class="collapse-title py-2 min-h-0 text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                Scenario Objective &amp; Hints
+        <details class="mt-2 text-sm">
+            <summary class="cursor-pointer text-base-content/60">Scenario details</summary>
+            <div class="mt-2 rounded-lg bg-base-200 px-3 py-2 text-xs text-base-content/75">
+                {{if .Session.Objective}}<p><strong>Goal:</strong> {{.Session.Objective}}</p>{{end}}
+                {{if eq .Session.Initiator "user"}}<p class="mt-1"><strong>Starting idea:</strong> {{.Session.UserOpeningPrompt}}</p>{{end}}
             </div>
-            <div class="collapse-content text-xs space-y-2">
-                {{if .Session.Objective}}<div><strong>Objective:</strong> {{.Session.Objective}}</div>{{end}}
-                {{if eq .Session.Initiator "user"}}<div class="text-primary"><strong>Starting idea:</strong> {{.Session.UserOpeningPrompt}}</div>{{end}}
-            </div>
-        </div>
-    </div>
+        </details>
+    </header>
 
-    <!-- Message Stream -->
-    <div id="messages" class="flex-1 overflow-y-auto px-3 py-4 space-y-3 bg-base-100" aria-live="polite" aria-relevant="additions" x-ref="messagesContainer"
-         hx-get="/session/{{.Session.Id}}/poll"
-         hx-vals='js:{after: window.sessionPollAfter}'
-         hx-trigger="every 10s"
-         hx-swap="beforeend">
+    <div id="messages" class="flex-1 overflow-y-auto px-3 py-4" aria-live="polite" aria-relevant="additions" x-ref="messagesContainer"
+         hx-get="/session/{{.Session.Id}}/poll" hx-vals='js:{after: window.sessionPollAfter}' hx-trigger="every 10s" hx-target="#typing-anchor" hx-swap="beforebegin">
         {{range $index, $message := .Messages}}
         {{if and (eq $.Session.Initiator "persona") (eq (len $.Messages) 1) (eq $index 0)}}
-        <div x-data="{ showMessage: false }" x-init="setTimeout(() => showMessage = true, 1400)">
-            <div x-show="!showMessage" class="chat chat-start">
-                <div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div>
-            </div>
-            <div x-show="showMessage" x-cloak class="chat chat-start">
-                <div class="chat-header text-sm text-base-content/60 mb-1">{{$.Session.PersonaName}}</div>
-                <div class="chat-bubble">{{$message.Content}}</div>
-            </div>
+        <div x-data="{ showMessage: false }" x-init="setTimeout(() => showMessage = true, 900)">
+            <div x-show="!showMessage" class="chat chat-start"><div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div></div>
+            <div x-show="showMessage" x-cloak class="chat chat-start"><div class="chat-header text-xs text-base-content/55 mb-1">{{$.Session.PersonaName}}</div><div class="chat-bubble">{{$message.Content}}</div></div>
         </div>
         {{else}}
-        <div class="chat {{if eq $message.Speaker "user"}}chat-end{{else}}chat-start{{end}}">
-            <div class="chat-header text-sm text-base-content/60 mb-1">
-                {{if eq $message.Speaker "user"}}You{{else if eq $message.Speaker "coach"}}Coach Tip{{else}}{{$.Session.PersonaName}}{{end}}
-                {{if eq $message.Speaker "coach"}}<span class="badge badge-xs badge-info ml-1">coach</span>{{end}}
-                {{if eq $message.Speaker "system"}}<span class="badge badge-xs badge-ghost ml-1">system</span>{{end}}
-            </div>
-            <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-secondary{{else if eq $message.Speaker "system"}}chat-bubble-ghost{{end}}">
-                {{$message.Content}}
-            </div>
+        <div class="chat {{if eq $message.Speaker "user"}}chat-end{{else}}chat-start{{end}} mb-3">
+            <div class="chat-header text-xs text-base-content/55 mb-1">{{if eq $message.Speaker "user"}}You{{else if eq $message.Speaker "coach"}}Coach{{else}}{{$.Session.PersonaName}}{{end}}</div>
+            <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-secondary{{end}}">{{$message.Content}}</div>
         </div>
         {{end}}
         {{end}}
-
-        <!-- Typing indicator -->
-        <div x-show="isTyping" x-cloak class="chat chat-start">
-            <div class="chat-bubble chat-bubble-ghost">
-                <span class="loading loading-dots loading-sm"></span>
-            </div>
+        <div id="typing-anchor" x-ref="typingAnchor">
+            <div x-show="isTyping" x-cloak class="chat chat-start mb-3"><div class="chat-header text-xs text-base-content/55 mb-1">{{.Session.PersonaName}}</div><div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div></div>
         </div>
     </div>
 
-    <!-- Input Area -->
-    <div class="bg-base-200 rounded-b-lg p-4 border-t border-base-300">
+    <footer class="border-t border-base-300 bg-base-100 p-3">
         <div id="chat-error" class="mb-2" aria-live="polite"></div>
-        {{if eq .Session.Status "active"}}        <section class="mb-3 border border-base-300 bg-base-100 p-3" aria-label="Coach">
-            <div class="flex items-baseline justify-between gap-3">
-                <div>
-                    <h2 class="font-semibold">Coach</h2>
-                    <p class="text-sm text-base-content/60">Ask about the conversation before you send your next text.</p>
-                </div>
-                {{if eq .Session.Mode "training"}}<span class="text-xs text-info">Training notes on</span>{{end}}
-            </div>
-            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#coach-answer" hx-swap="innerHTML" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-3 flex gap-2">
-                <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="e.g. Is this too much?" class="input input-bordered input-sm flex-1" required />
-                <button type="submit" class="btn btn-sm btn-info gap-1"><span id="coach-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask coach</button>
+        {{if eq .Session.Status "active"}}
+        <details class="mb-3 rounded-lg bg-base-200 px-3 py-2" open>
+            <summary class="cursor-pointer text-sm font-medium">Ask the coach</summary>
+            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#coach-answer" hx-swap="innerHTML" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-2 flex gap-2">
+                <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="Is this too much?" class="input input-bordered input-sm min-w-0 flex-1" required />
+                <button type="submit" class="btn btn-sm btn-secondary gap-1"><span id="coach-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="hidden sm:inline">Ask</span><i data-lucide="sparkles" class="size-4"></i></button>
             </form>
             <div id="coach-answer" aria-live="polite"></div>
-        </section>
-        <form hx-post="/session/{{.Session.Id}}/message"
-              hx-target="#messages"
-              hx-swap="beforeend"
-              x-ref="messageForm"
-              class="flex gap-2">
-            <input type="text"
-                   name="content"
-                   aria-label="Message to {{.Session.PersonaName}}"
-                   autocomplete="off"
-                   placeholder="Type your message…"
-                   class="input input-bordered flex-1 tooltip tooltip-top"
-                   data-tip="Type naturally — just like a real text conversation"
-                   x-model="messageInput"
-                   :disabled="isTyping"
-                   required />
-            <button type="submit"
-                    class="btn btn-primary tooltip tooltip-top"
-                    data-tip="Send your message"
-                    :disabled="isTyping || !messageInput.trim()">
-                Send
-            </button>
+        </details>
+        <form hx-post="/session/{{.Session.Id}}/message" hx-target="#typing-anchor" hx-swap="beforebegin" x-ref="messageForm" @submit="queueMessage()" class="flex gap-2">
+            <input type="text" name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="input input-bordered min-w-0 flex-1" x-model="messageInput" :disabled="isTyping" required />
+            <button type="submit" class="btn btn-primary" aria-label="Send message" :disabled="isTyping || !messageInput.trim()"><i data-lucide="send-horizontal" class="size-4"></i><span class="hidden sm:inline">Send</span></button>
         </form>
         {{else}}
-        <div class="text-center text-base-content/60">
-            This session has ended.
-            <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-primary ml-2">View Debrief</a>
-            <a href="/dashboard" class="btn btn-sm btn-outline ml-2">Back to Dashboard</a>
-        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 text-sm text-base-content/60">This session has ended. <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-primary">View debrief</a><a href="/dashboard" class="btn btn-sm btn-ghost">Back to practice</a></div>
         {{end}}
-    </div>
+    </footer>
 </div>
 
 <style>
-@media (max-width: 640px) {
-    #messages .chat-bubble { max-width: 85%; }
-}
+@media (max-width: 640px) { #messages .chat-bubble { max-width: 85%; } }
 </style>
 
 <script>
 window.sessionPollAfter = {{.LastSequence}};
 document.body.addEventListener('personaMessageSaved', function (event) {
     const sequence = Number(event.detail && event.detail.sequence);
-    if (Number.isFinite(sequence) && sequence > window.sessionPollAfter) {
-        window.sessionPollAfter = sequence;
-    }
+    if (Number.isFinite(sequence) && sequence > window.sessionPollAfter) window.sessionPollAfter = sequence;
 });
 
 function chatSession() {
     return {
-        messageInput: '',
-        isTyping: false,
-
+        messageInput: '', isTyping: false, pendingMessageNode: null, pendingContent: '',
         init() {
             this.scrollToBottom();
-
             document.body.addEventListener('htmx:beforeSend', (e) => {
-                if (e.detail.pathInfo?.requestPath?.includes('/message')) {
-                    this.isTyping = true;
-                }
+                if (!e.detail.pathInfo?.requestPath?.includes('/message')) return;
+                // HTMX has already serialized the field at this point, so the composer
+                // can clear without turning the outgoing request into an empty message.
+                this.messageInput = '';
+                this.$refs.messageForm.reset();
             });
-
             document.body.addEventListener('htmx:afterRequest', (e) => {
                 const path = e.detail.pathInfo?.requestPath || '';
                 if (path.includes('/message')) {
                     this.isTyping = false;
-                    if (e.detail.successful) {
-                        this.messageInput = '';
-                        this.$refs.messageForm.reset();
+                    if (!e.detail.successful) {
+                        if (this.pendingMessageNode) this.pendingMessageNode.remove();
+                        this.messageInput = this.pendingContent;
+                        this.pendingMessageNode = null;
+                        this.scrollToBottom();
+                        return;
                     }
+                    this.pendingMessageNode = null;
+                    this.pendingContent = '';
                     this.scrollToBottom();
                 }
-                if (path.includes('/poll') || path.includes('/hint')) {
-                    this.scrollToBottom();
-                }
+                if (path.includes('/poll') || path.includes('/coach')) this.scrollToBottom();
             });
-
             document.body.addEventListener('htmx:responseError', (e) => {
                 if (!e.detail.pathInfo?.requestPath?.includes('/message')) return;
                 this.isTyping = false;
-                const errorTarget = document.getElementById('chat-error');
-                errorTarget.innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
+                if (this.pendingMessageNode) this.pendingMessageNode.remove();
+                this.pendingMessageNode = null;
+                document.getElementById('chat-error').innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
             });
         },
-
-        scrollToBottom() {
-            this.$nextTick(() => {
-                this.$refs.messagesContainer.scrollTop = this.$refs.messagesContainer.scrollHeight;
-            });
-        }
+        queueMessage() {
+            const content = this.messageInput.trim();
+            if (!content || this.isTyping) return;
+            const row = document.createElement('div');
+            row.className = 'chat chat-end mb-3';
+            row.dataset.optimistic = 'true';
+            const header = document.createElement('div'); header.className = 'chat-header text-xs text-base-content/55 mb-1'; header.textContent = 'You';
+            const bubble = document.createElement('div'); bubble.className = 'chat-bubble chat-bubble-primary'; bubble.textContent = content;
+            row.append(header, bubble);
+            this.$refs.typingAnchor.insertAdjacentElement('beforebegin', row);
+            this.pendingMessageNode = row;
+            this.messageInput = '';
+            this.isTyping = true;
+            this.scrollToBottom();
+        },
+        scrollToBottom() { this.$nextTick(() => { this.$refs.messagesContainer.scrollTop = this.$refs.messagesContainer.scrollHeight; }); }
     }
 }
 </script>
