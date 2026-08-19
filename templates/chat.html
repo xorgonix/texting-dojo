@@ -116,7 +116,7 @@ function chatSession() {
         async finishSession() {
             if (this.ending) return;
             this.ending = true;
-            const sessionId = this.$el.querySelector('[data-session-id]')?.dataset.sessionId;
+            const sessionId = this.$root.querySelector('[data-session-id]')?.dataset.sessionId;
             const debriefPath = '/session/' + sessionId + '/debrief';
             try {
                 const endResponse = await fetch('/session/' + sessionId + '/end', {
