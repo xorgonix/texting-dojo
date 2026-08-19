@@ -81,3 +81,47 @@ func TestChatTemplateExplainsUserInitiatedStartAndTracksPollCursor(t *testing.T)
 		}
 	}
 }
+
+func TestNewSessionTemplateRendersTabsCardsModalAndDifficultyStates(t *testing.T) {
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(".."); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(workingDirectory)
+
+	if err := InitTemplates(); err != nil {
+		t.Fatalf("InitTemplates() error = %v", err)
+	}
+	groups := []PersonaGroupView{
+		{Key: "dating", Title: "Dating Practice", Personas: []PersonaView{{Id: "p1", Name: "O'Neil", BestFor: "Warm follow-up", TextingHabit: "Fast replies", PublicProfile: "It's thoughtful.", VoiceSample: "Hi", StablePattern: "Checks in"}}},
+		{Key: "review_board", Title: "Review Board"},
+		{Key: "book_review", Title: "Book Review"},
+		{Key: "editor", Title: "Editor Notes"},
+	}
+	html, err := renderTemplate("new_session.html", &NewSessionPageView{
+		Title: "New Session", Content: "new_session",
+		Scenarios: []ScenarioView{
+			{Name: "Easy", Id: "s1", Difficulty: 4},
+			{Name: "Medium", Id: "s2", Difficulty: 6},
+			{Name: "Hard", Id: "s3", Difficulty: 8},
+		},
+		PersonaGroups: groups,
+	})
+	if err != nil {
+		t.Fatalf("renderTemplate(new_session.html) error = %v", err)
+	}
+	for _, want := range []string{
+		"role=\"tablist\"", "tabs tabs-box overflow-x-auto w-full flex-nowrap mb-4",
+		"activeTab = 'dating'", "x-ref=\"personaModal\"", "id=\"persona_modal\"",
+		"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
+		"badge-success", "badge-warning", "badge-error", "btn btn-xs btn-ghost",
+		"\u0027", // JavaScript-escaped apostrophe in the Alpine click handler.
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered new-session template missing %q", want)
+		}
+	}
+}
