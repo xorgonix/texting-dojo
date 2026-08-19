@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
+
+	"texting-dojo/internal/debuglog"
 )
 
 type Client struct {
@@ -44,15 +47,44 @@ type ChatResponse struct {
 	} `json:"usage"`
 }
 
-func NewClient(baseURL, apiKey, model string) *Client {
+func NewClient(baseURL, apiKey, model string, timeout time.Duration) *Client {
 	return &Client{
 		BaseURL: baseURL,
 		APIKey:  apiKey,
 		Model:   model,
 		HTTPClient: &http.Client{
-			Timeout: 60 * time.Second,
+			Timeout: timeout,
 		},
 	}
+}
+
+func (c *Client) HealthCheck() error {
+	httpReq, err := http.NewRequest("GET", c.BaseURL+"/v1/models", nil)
+	if err != nil {
+		return fmt.Errorf("create health request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	if c.APIKey != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
+
+	started := time.Now()
+	debuglog.Printf("llm: health check started base=%s", c.BaseURL)
+	resp, err := c.HTTPClient.Do(httpReq)
+	if err != nil {
+		debuglog.Printf("llm: health check failed base=%s duration=%s error=%v", c.BaseURL, time.Since(started).Round(time.Millisecond), err)
+		return fmt.Errorf("LLM unreachable at %s: %w", c.BaseURL, err)
+	}
+	defer resp.Body.Close()
+	debuglog.Printf("llm: health check response base=%s status=%d duration=%s", c.BaseURL, resp.StatusCode, time.Since(started).Round(time.Millisecond))
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("LLM health check failed (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
 }
 
 func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, maxTokens int) (*ChatResponse, error) {
@@ -79,8 +111,11 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
 
+	started := time.Now()
+	debuglog.Printf("llm: chat request started model=%s messages=%d request_bytes=%d temperature=%.1f max_tokens=%d", c.Model, len(messages), len(body), temperature, maxTokens)
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
+		debuglog.Printf("llm: chat request failed model=%s duration=%s error=%v", c.Model, time.Since(started).Round(time.Millisecond), err)
 		return nil, fmt.Errorf("send request: %w", err)
 	}
 	defer resp.Body.Close()
@@ -90,6 +125,7 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 		return nil, fmt.Errorf("read response: %w", err)
 	}
 
+	debuglog.Printf("llm: chat response model=%s status=%d duration=%s response_bytes=%d", c.Model, resp.StatusCode, time.Since(started).Round(time.Millisecond), len(respBody))
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}
@@ -98,6 +134,7 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 	if err := json.Unmarshal(respBody, &chatResp); err != nil {
 		return nil, fmt.Errorf("unmarshal response: %w", err)
 	}
+	debuglog.Printf("llm: chat response parsed model=%s choices=%d prompt_tokens=%d completion_tokens=%d", c.Model, len(chatResp.Choices), chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens)
 
 	return &chatResp, nil
 }
@@ -112,12 +149,38 @@ func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64)
 		return nil, fmt.Errorf("no choices in response")
 	}
 
-	content := resp.Choices[0].Message.Content
+	return parseJSONObject(resp.Choices[0].Message.Content)
+}
 
-	var result map[string]any
-	if err := json.Unmarshal([]byte(content), &result); err != nil {
-		return nil, fmt.Errorf("parse JSON response: %w (content: %s)", err, content)
+// parseJSONObject accepts JSON returned either directly or inside one outer
+// Markdown code fence. Local models commonly add ```json despite being asked
+// for JSON only, so the fence must not make an otherwise valid response fail.
+func parseJSONObject(content string) (map[string]any, error) {
+	normalized := strings.TrimSpace(content)
+	if strings.HasPrefix(normalized, "```") {
+		firstNewline := strings.IndexByte(normalized, '\n')
+		if firstNewline < 0 {
+			return nil, fmt.Errorf("parse JSON response: incomplete Markdown code fence")
+		}
+
+		body := normalized[firstNewline+1:]
+		closingFence := strings.LastIndex(body, "```")
+		if closingFence < 0 {
+			return nil, fmt.Errorf("parse JSON response: unclosed Markdown code fence")
+		}
+		if strings.TrimSpace(body[closingFence+3:]) != "" {
+			return nil, fmt.Errorf("parse JSON response: unexpected content after Markdown code fence")
+		}
+		normalized = strings.TrimSpace(body[:closingFence])
+		debuglog.Printf("llm: normalized Markdown-fenced JSON response")
 	}
 
+	var result map[string]any
+	if err := json.Unmarshal([]byte(normalized), &result); err != nil {
+		return nil, fmt.Errorf("parse JSON response: %w (response_chars=%d)", err, len(content))
+	}
+	if result == nil {
+		return nil, fmt.Errorf("parse JSON response: expected an object")
+	}
 	return result, nil
 }

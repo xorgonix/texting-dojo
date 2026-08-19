@@ -2,10 +2,11 @@ package llm
 
 import (
 	"testing"
+	"time"
 )
 
 func TestNewClient(t *testing.T) {
-	client := NewClient("http://localhost:1234", "test-key", "test-model")
+	client := NewClient("http://localhost:1234", "test-key", "test-model", 60*time.Second)
 	if client.BaseURL != "http://localhost:1234" {
 		t.Errorf("Expected BaseURL 'http://localhost:1234', got '%s'", client.BaseURL)
 	}
@@ -15,75 +16,42 @@ func TestNewClient(t *testing.T) {
 	if client.Model != "test-model" {
 		t.Errorf("Expected Model 'test-model', got '%s'", client.Model)
 	}
+	if client.HTTPClient.Timeout != 60*time.Second {
+		t.Errorf("Expected 60s timeout, got %s", client.HTTPClient.Timeout)
+	}
 }
 
 func TestBuildPersonaSystemPrompt(t *testing.T) {
-	config := PersonaConfig{
-		Name:            "Emma",
-		PersonalityType: "Warm",
-		PublicProfile:   "Friendly and upbeat",
-	}
-
-	prompt := BuildPersonaSystemPrompt(config, "First Date", "You just matched", "Be yourself", "Fresh match", "text_message")
-	if prompt == "" {
+	config := PersonaConfig{Name: "Emma", PersonalityType: "Warm", PublicProfile: "Friendly and upbeat"}
+	if prompt := BuildPersonaSystemPrompt(config, "First Date", "You just matched", "Be yourself", "Fresh match", "text_message"); prompt == "" {
 		t.Fatal("BuildPersonaSystemPrompt returned empty string")
 	}
 }
 
 func TestBuildAnalysisPrompt(t *testing.T) {
-	history := []ConversationMessage{
-		{Role: "user", Content: "Hey!"},
-	}
-
-	state := PersonaState{Engagement: 5, Trust: 5}
-
-	prompt := BuildAnalysisPrompt(history, "Hello there!", state)
-	if prompt == "" {
+	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
+	if prompt := BuildAnalysisPrompt(history, "Hello there!", PersonaState{Engagement: 5, Trust: 5}); prompt == "" {
 		t.Fatal("BuildAnalysisPrompt returned empty string")
 	}
 }
 
 func TestBuildPersonaReplyPrompt(t *testing.T) {
-	config := PersonaConfig{
-		Name: "Emma",
-	}
-
-	history := []ConversationMessage{
-		{Role: "user", Content: "Hey!"},
-	}
-
-	state := PersonaState{Engagement: 7, Warmth: 8}
-
-	prompt := BuildPersonaReplyPrompt(config, state, history, "Hey!")
-	if prompt == "" {
+	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
+	if prompt := BuildPersonaReplyPrompt(PersonaConfig{Name: "Emma"}, PersonaState{Engagement: 7, Warmth: 8}, history, "Hey!"); prompt == "" {
 		t.Fatal("BuildPersonaReplyPrompt returned empty string")
 	}
 }
 
 func TestBuildDebriefPrompt(t *testing.T) {
-	history := []ConversationMessage{
-		{Role: "user", Content: "Hello"},
-		{Role: "persona", Content: "Hi there!"},
-	}
-
-	state := PersonaState{Engagement: 7, Trust: 6}
-
-	prompt := BuildDebriefPrompt("First Date", "Be yourself", history, state)
-	if prompt == "" {
+	history := []ConversationMessage{{Role: "user", Content: "Hello"}, {Role: "persona", Content: "Hi there!"}}
+	if prompt := BuildDebriefPrompt("First Date", "Be yourself", history, PersonaState{Engagement: 7, Trust: 7}); prompt == "" {
 		t.Fatal("BuildDebriefPrompt returned empty string")
 	}
 }
 
 func TestBuildMemoryUpdatePrompt(t *testing.T) {
-	history := []ConversationMessage{
-		{Role: "user", Content: "I love hiking"},
-		{Role: "persona", Content: "That's cool!"},
-	}
-
-	state := PersonaState{Engagement: 8, Trust: 7}
-
-	prompt := BuildMemoryUpdatePrompt(history, state, 2)
-	if prompt == "" {
+	history := []ConversationMessage{{Role: "user", Content: "I love hiking"}, {Role: "persona", Content: "That's cool!"}}
+	if prompt := BuildMemoryUpdatePrompt(history, PersonaState{Engagement: 8, Trust: 7}, 2); prompt == "" {
 		t.Fatal("BuildMemoryUpdatePrompt returned empty string")
 	}
 }

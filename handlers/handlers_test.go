@@ -58,33 +58,33 @@ func TestBuildDebriefPrompt(t *testing.T) {
 	}
 }
 
-func TestGetString(t *testing.T) {
+func TestResultString(t *testing.T) {
 	m := map[string]any{
 		"key": "value",
 	}
 
-	result := getString(m, "key", "default")
+	result := resultString(m, "key", "default")
 	if result != "value" {
 		t.Errorf("Expected 'value', got '%s'", result)
 	}
 
-	result = getString(m, "missing", "default")
+	result = resultString(m, "missing", "default")
 	if result != "default" {
 		t.Errorf("Expected 'default', got '%s'", result)
 	}
 }
 
-func TestGetStringArray(t *testing.T) {
+func TestResultStringSlice(t *testing.T) {
 	m := map[string]any{
 		"arr": []any{"a", "b", "c"},
 	}
 
-	result := getStringArray(m, "arr")
+	result := resultStringSlice(m, "arr")
 	if len(result) != 3 {
 		t.Errorf("Expected 3 items, got %d", len(result))
 	}
 
-	result = getStringArray(m, "missing")
+	result = resultStringSlice(m, "missing")
 	if len(result) != 0 {
 		t.Errorf("Expected 0 items, got %d", len(result))
 	}

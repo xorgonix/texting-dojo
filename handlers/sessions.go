@@ -2,34 +2,35 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"html"
 	"net/http"
+	"strings"
 
+	"texting-dojo/flows"
 	"texting-dojo/llm"
+	"texting-dojo/nodes"
 
 	"github.com/pocketbase/pocketbase/core"
 )
 
 func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		scenarioRecords, _ := app.FindRecordsByFilter(
+		scenarioRecords, err := app.FindRecordsByFilter(
 			"scenarios",
 			"status = 'active'",
 			"difficulty",
 			20, 0,
 			nil,
 		)
-
-		type scenarioView struct {
-			Id          string
-			Name        string
-			Description string
-			Initiator   string
-			Difficulty  float64
+		if err != nil {
+			app.Logger().Error("Failed to load scenarios for new session page", "error", err)
 		}
-		var scenarios []scenarioView
+
+		var scenarios []ScenarioView
 		for _, r := range scenarioRecords {
-			scenarios = append(scenarios, scenarioView{
+			scenarios = append(scenarios, ScenarioView{
 				Id:          r.Id,
 				Name:        r.GetString("name"),
 				Description: r.GetString("description"),
@@ -38,46 +39,235 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 			})
 		}
 
-		personaRecords, _ := app.FindRecordsByFilter(
+		personaRecords, err := app.FindRecordsByFilter(
 			"personas",
 			"status = 'active'",
-			"name",
+			"persona_set,name",
 			20, 0,
 			nil,
 		)
-
-		type personaView struct {
-			Id              string
-			Name            string
-			PublicProfile   string
-			PersonalityType string
+		if err != nil {
+			app.Logger().Error("Failed to load personas for new session page", "error", err)
 		}
-		var personas []personaView
+
+		groupOrder := []string{"dating", "review_board", "book_review", "editor"}
+		groupMeta := map[string]struct {
+			title       string
+			description string
+		}{
+			"dating": {
+				title:       "Dating Practice",
+				description: "Warm, playful, and consistency-focused personas for texting practice.",
+			},
+			"review_board": {
+				title:       "Review Board",
+				description: "Formal reviewers who push on evidence, process, and clear answers.",
+			},
+			"book_review": {
+				title:       "Book Review",
+				description: "Individual readers and reviewers with strong opinions about romance and alt romance.",
+			},
+			"editor": {
+				title:       "Editor Notes",
+				description: "Developmental, line, and copy-edit notes that read like margin comments from an editor.",
+			},
+		}
+
+		grouped := map[string][]PersonaView{}
 		for _, r := range personaRecords {
-			personas = append(personas, personaView{
-				Id:              r.Id,
-				Name:            r.GetString("name"),
-				PublicProfile:   r.GetString("public_profile"),
-				PersonalityType: r.GetString("personality_type"),
+			set := r.GetString("persona_set")
+			if set == "" {
+				set = "dating"
+			}
+			grouped[set] = append(grouped[set], PersonaView{
+				Slug:          r.GetString("slug"),
+				Id:            r.Id,
+				Name:          r.GetString("name"),
+				Set:           set,
+				PublicProfile: r.GetString("public_profile_md"),
+				VoiceSample:   r.GetString("voice_sample_md"),
+				BestFor:       personaBestFor(set, r.GetString("slug"), r.GetString("name")),
+				TextingHabit:  personaTextingHabit(set, r.GetString("slug")),
+				StablePattern: r.GetString("stable_pattern_md"),
 			})
 		}
 
-		data := map[string]any{
-			"title":     "New Session",
-			"content":   "new_session",
-			"user":      GetAuthRecord(e, app),
-			"scenarios": scenarios,
-			"personas":  personas,
+		var personaGroups []PersonaGroupView
+		for _, key := range groupOrder {
+			personas := grouped[key]
+			if len(personas) == 0 {
+				continue
+			}
+			meta := groupMeta[key]
+			personaGroups = append(personaGroups, PersonaGroupView{
+				Key:         key,
+				Title:       meta.title,
+				Description: meta.description,
+				Personas:    personas,
+			})
 		}
-		html, err := renderTemplate("layout.html", data)
-		if err != nil {
-			return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
-		}
-		return e.HTML(http.StatusOK, html)
+
+		return RenderPage(e, "new_session.html", &NewSessionPageView{
+			Title:         "New Session",
+			Content:       "new_session",
+			User:          GetAuthRecord(e, app),
+			Scenarios:     scenarios,
+			PersonaGroups: personaGroups,
+		})
 	}
 }
 
-func createSessionHandler(app core.App) func(e *core.RequestEvent) error {
+func personaBestFor(set, slug, name string) string {
+	switch set {
+	case "review_board":
+		switch slug {
+		case "chair":
+			return "Opening and agenda control"
+		case "skeptic":
+			return "Evidence and hard questions"
+		case "supportive-reviewer":
+			return "Clear defense and refinement"
+		case "risk-reviewer":
+			return "Failure modes and tradeoffs"
+		case "process-reviewer":
+			return "Procedure and compliance"
+		default:
+			return "Formal review practice"
+		}
+	case "book_review":
+		switch slug {
+		case "soft-hit-reader":
+			return "Emotional payoff"
+		case "trope-tracker":
+			return "Trope expectations"
+		case "chemistry-first":
+			return "Spark and tension"
+		case "character-depth":
+			return "Character growth"
+		case "sincere-skeptic":
+			return "Honest critique"
+		default:
+			return "Book discussion practice"
+		}
+	case "editor":
+		switch slug {
+		case "developmental-editor":
+			return "Structure and narrative shape"
+		case "line-editor":
+			return "Voice, rhythm, and sentence flow"
+		case "copy-editor":
+			return "Clarity, consistency, and polish"
+		default:
+			return "Author feedback"
+		}
+	default:
+		switch slug {
+		case "emma", "lena":
+			return "Warm follow-up"
+		case "zoe", "riley":
+			return "Banter and energy"
+		case "maya", "nora":
+			return "Slow build"
+		case "tessa", "brooke":
+			return "Mixed signals"
+		default:
+			switch name {
+			case "Emma", "Lena":
+				return "Warm follow-up"
+			case "Zoe", "Riley":
+				return "Banter and energy"
+			case "Maya", "Nora":
+				return "Slow build"
+			case "Tessa", "Brooke":
+				return "Mixed signals"
+			default:
+				return "General practice"
+			}
+		}
+	}
+}
+
+func personaTextingHabit(set, slug string) string {
+	switch set {
+	case "review_board":
+		switch slug {
+		case "chair":
+			return "Brief, keeps order"
+		case "skeptic":
+			return "Direct, evidence-driven"
+		case "supportive-reviewer":
+			return "Measured, constructive"
+		case "risk-reviewer":
+			return "Methodical, edge-case focused"
+		case "process-reviewer":
+			return "Structured, checklist-minded"
+		default:
+			return "Formal, question-first"
+		}
+	case "book_review":
+		switch slug {
+		case "soft-hit-reader":
+			return "Warm, feeling-forward reactions"
+		case "trope-tracker":
+			return "Names tropes early"
+		case "chemistry-first":
+			return "Short, intense reactions"
+		case "character-depth":
+			return "Thoughtful, character-first notes"
+		case "sincere-skeptic":
+			return "Careful, specific, skeptical"
+		default:
+			return "Opinionated review voice"
+		}
+	case "editor":
+		switch slug {
+		case "developmental-editor":
+			return "Big-picture, note-heavy feedback"
+		case "line-editor":
+			return "Margin notes and sentence-level fixes"
+		case "copy-editor":
+			return "Precise, tidy, and consistency-focused"
+		default:
+			return "Editorial notes"
+		}
+	default:
+		switch slug {
+		case "emma":
+			return "Fast replies, lots of emoji"
+		case "lena":
+			return "Slow replies, thoughtful follow-through"
+		case "zoe":
+			return "Dry one-liners with a sharp edge"
+		case "riley":
+			return "Voice notes and bursty energy"
+		case "maya":
+			return "Measured, cautious, checks for consistency"
+		case "nora":
+			return "Short replies, needs space to warm up"
+		case "tessa":
+			return "Calls out generic texting"
+		case "brooke":
+			return "Hot-and-cold pacing"
+		default:
+			return "Mixed texting rhythm"
+		}
+	}
+}
+
+func personaPersonalityType(set string) string {
+	switch set {
+	case "review_board":
+		return "review board reviewer"
+	case "book_review":
+		return "book reviewer"
+	case "editor":
+		return "editor"
+	default:
+		return "dating practice persona"
+	}
+}
+
+func createSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
 		user := GetAuthRecord(e, app)
 		if user == nil {
@@ -102,32 +292,36 @@ func createSessionHandler(app core.App) func(e *core.RequestEvent) error {
 			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Invalid persona</div>")
 		}
 
-		col, _ := app.FindCollectionByNameOrId("sessions")
+		col, err := app.FindCollectionByNameOrId("sessions")
+		if err != nil {
+			app.Logger().Error("Sessions collection not found", "error", err)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>System error. Please try again.</div>")
+		}
 		session := core.NewRecord(col)
 		session.Set("user", user.Id)
 		session.Set("scenario", scenarioId)
 		session.Set("persona", personaId)
 		session.Set("mode", mode)
 		session.Set("status", "active")
-		session.Set("objective", scenario.GetString("objective"))
+		session.Set("objective", scenario.GetString("user_objective"))
 
 		if err := app.Save(session); err != nil {
 			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to create session</div>")
 		}
 
 		startingState := llm.PersonaState{
-			Engagement:    5,
-			Trust:         5,
-			Comfort:       5,
-			Curiosity:     6,
-			Respect:       6,
-			Resistance:    3,
-			Irritation:    1,
-			Warmth:        5,
-			Playfulness:   5,
-			Pressure:      1,
+			Engagement:         5,
+			Trust:              5,
+			Comfort:            5,
+			Curiosity:          6,
+			Respect:            6,
+			Resistance:         3,
+			Irritation:         1,
+			Warmth:             5,
+			Playfulness:        5,
+			Pressure:           1,
 			PerceivedNeediness: 1,
-			Momentum:      5,
+			Momentum:           5,
 		}
 
 		var boundaries []string
@@ -137,30 +331,34 @@ func createSessionHandler(app core.App) func(e *core.RequestEvent) error {
 
 		stateJSON := stateToJSON(startingState)
 		session.Set("current_state_json", stateJSON)
+		if err := app.Save(session); err != nil {
+			app.Logger().Error("Failed to save session starting state", "error", err, "sessionId", session.Id)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to initialize the session. Please try again.</div>")
+		}
 
-	 opening, err := personaEngine.GenerateOpening(
-			llm.PersonaConfig{
-				Name:            persona.GetString("name"),
-				PersonalityType: persona.GetString("personality_type"),
-				PublicProfile:   persona.GetString("public_profile"),
-				PrivateProfile:  persona.GetString("private_profile_md"),
-				VoiceSample:     persona.GetString("voice_sample_md"),
-				Boundaries:      boundaries,
-				StartingState:   startingState,
-				ResponsePolicy:  persona.GetString("response_policy_md"),
-			},
-			scenario.GetString("description"),
-			scenario.GetString("starting_context_md"),
-		)
-		if err == nil && opening != "" {
-			msgCol, _ := app.FindCollectionByNameOrId("messages")
-		 openingMsg := core.NewRecord(msgCol)
-		 openingMsg.Set("session", session.Id)
-		 openingMsg.Set("speaker", "persona")
-		 openingMsg.Set("content", opening)
-		 openingMsg.Set("sequence", 0)
-		 openingMsg.Set("sent_at", "")
-		 app.Save(openingMsg)
+		if shouldGeneratePersonaOpening(scenario.GetString("initiator")) {
+			opening, err := engine.GenerateOpening(
+				llm.PersonaConfig{
+					Name:            persona.GetString("name"),
+					PersonalityType: personaPersonalityType(persona.GetString("persona_set")),
+					PublicProfile:   persona.GetString("public_profile_md"),
+					PrivateProfile:  persona.GetString("private_profile_md"),
+					VoiceSample:     persona.GetString("voice_sample_md"),
+					StablePattern:   persona.GetString("stable_pattern_md"),
+					Boundaries:      boundaries,
+					StartingState:   startingState,
+					ResponsePolicy:  persona.GetString("response_policy_md"),
+				},
+				scenario.GetString("description"),
+				scenario.GetString("starting_context_md"),
+			)
+			if err != nil {
+				app.Logger().Error("Failed to generate opening message", "error", err, "sessionId", session.Id)
+			} else if opening == "" {
+				app.Logger().Error("LLM returned an empty opening message", "sessionId", session.Id)
+			} else if _, saveErr := nodes.SaveMessage(app, session.Id, "persona", "persona_opener", opening); saveErr != nil {
+				app.Logger().Error("Failed to save opening message", "error", saveErr, "sessionId", session.Id)
+			}
 		}
 
 		e.Response.Header().Set("HX-Redirect", "/session/"+session.Id)
@@ -177,68 +375,58 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 		}
 
 		sessionId := e.Request.PathValue("id")
-		session, err := app.FindRecordById("sessions", sessionId)
+		session, err := loadOwnedSession(app, sessionId, user.Id)
 		if err != nil {
-			e.Response.Header().Set("HX-Redirect", "/")
-			return e.String(http.StatusNotFound, "")
+			if isHTMX(e) {
+				e.Response.Header().Set("HX-Redirect", "/dashboard")
+				return e.String(http.StatusForbidden, "")
+			}
+			return renderErrorPage(e, app, "Session Not Found", "This session doesn't exist or was removed.", "/dashboard", "Back to Dashboard")
 		}
 
-		if session.GetString("user") != user.Id {
-			e.Response.Header().Set("HX-Redirect", "/")
-			return e.String(http.StatusForbidden, "")
+		persona, scenario, err := loadPracticeRecords(app, session)
+		if err != nil {
+			app.Logger().Error("Failed to load practice records for chat page", "sessionId", sessionId, "error", err)
+			if isHTMX(e) {
+				e.Response.Header().Set("HX-Redirect", "/dashboard")
+				return e.String(http.StatusNotFound, "")
+			}
+			return renderErrorPage(e, app, "Session Not Found", "This session doesn't exist or was removed.", "/dashboard", "Back to Dashboard")
 		}
 
-		persona, _ := app.FindRecordById("personas", session.GetString("persona"))
-		scenario, _ := app.FindRecordById("scenarios", session.GetString("scenario"))
-
-		records, _ := app.FindRecordsByFilter(
+		records, err := app.FindRecordsByFilter(
 			"messages",
 			"session = {:sessionId}",
 			"sequence",
 			100, 0,
 			map[string]any{"sessionId": sessionId},
 		)
-
-		type messageView struct {
-			Content string
-			Speaker string
+		if err != nil {
+			app.Logger().Error("Failed to load messages for chat page", "error", err, "sessionId", sessionId)
 		}
-		var messages []messageView
+
+		var messages []MessageView
 		var lastSequence int
 		for _, r := range records {
-			messages = append(messages, messageView{
+			messages = append(messages, MessageView{
 				Content: r.GetString("content"),
 				Speaker: r.GetString("speaker"),
 			})
 			lastSequence = int(r.GetInt("sequence"))
 		}
 
-		sessionData := map[string]any{
-			"Id":           session.Id,
-			"Status":       session.GetString("status"),
-			"Mode":         session.GetString("mode"),
-			"Objective":    session.GetString("objective"),
-			"PersonaName":  persona.GetString("name"),
-			"ScenarioName": scenario.GetString("name"),
-		}
-
-		data := map[string]any{
-			"title":        "Chat",
-			"content":      "chat",
-			"user":         user,
-			"session":      sessionData,
-			"messages":     messages,
-			"lastSequence": lastSequence,
-		}
-		html, err := renderTemplate("layout.html", data)
-		if err != nil {
-			return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
-		}
-		return e.HTML(http.StatusOK, html)
+		return RenderPage(e, "chat.html", &ChatPageView{
+			Title:        "Chat",
+			Content:      "chat",
+			User:         user,
+			Session:      sessionView(session, persona, scenario),
+			Messages:     messages,
+			LastSequence: lastSequence,
+		})
 	}
 }
 
-func sendMessageHandler(app core.App) func(e *core.RequestEvent) error {
+func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
 		user := GetAuthRecord(e, app)
 		if user == nil {
@@ -246,101 +434,62 @@ func sendMessageHandler(app core.App) func(e *core.RequestEvent) error {
 		}
 
 		sessionId := e.Request.PathValue("id")
-		content := e.Request.FormValue("content")
+		content := strings.TrimSpace(e.Request.FormValue("content"))
 
-		session, err := app.FindRecordById("sessions", sessionId)
+		session, err := loadOwnedSession(app, sessionId, user.Id)
 		if err != nil {
+			if errors.Is(err, ErrForbiddenSession) {
+				return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
+			}
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
-		}
-
-		if session.GetString("user") != user.Id {
-			return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
 		}
 
 		if session.GetString("status") != "active" {
 			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Session ended</div>")
 		}
-
-		persona, _ := app.FindRecordById("personas", session.GetString("persona"))
-		scenario, _ := app.FindRecordById("scenarios", session.GetString("scenario"))
-
-		col, _ := app.FindCollectionByNameOrId("messages")
-		msg := core.NewRecord(col)
-		msg.Set("session", sessionId)
-		msg.Set("speaker", "user")
-		msg.Set("content", content)
-		msg.Set("sequence", 0)
-		msg.Set("sent_at", "")
-		app.Save(msg)
-
-		history, _ := buildConversationHistory(app, sessionId)
-
-		currentState := parsePersonaState(session.GetString("current_state_json"))
-
-		var boundaries []string
-		if boundariesJSON := persona.GetString("boundaries_json"); boundariesJSON != "" {
-			json.Unmarshal([]byte(boundariesJSON), &boundaries)
+		if content == "" {
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Type a message before sending.</div>")
 		}
 
-		ctx := llm.TurnContext{
-			Persona: llm.PersonaConfig{
-				Name:            persona.GetString("name"),
-				PersonalityType: persona.GetString("personality_type"),
-				PublicProfile:   persona.GetString("public_profile"),
-				PrivateProfile:  persona.GetString("private_profile_md"),
-				VoiceSample:     persona.GetString("voice_sample_md"),
-				Boundaries:      boundaries,
-				StartingState:   currentState,
-				ResponsePolicy:  persona.GetString("response_policy_md"),
-			},
-			ScenarioName: scenario.GetString("name"),
-			ScenarioDesc: scenario.GetString("description"),
-			Objective:    session.GetString("objective"),
-			StartingCtx:  scenario.GetString("starting_context_md"),
-			Medium:       "text_message",
-			State:        currentState,
-			History:      history,
-			UserMessage:  content,
-		}
-
-		resp, err := personaEngine.ProcessUserMessage(ctx)
+		persona, _, err := loadPracticeRecords(app, session)
 		if err != nil {
-			return e.HTML(http.StatusInternalServerError, fmt.Sprintf("<div class='alert alert-error'>Failed to generate reply: %s</div>", err.Error()))
+			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session context not found</div>")
 		}
 
-		session.Set("current_state_json", stateToJSON(resp.NewState))
-		app.Save(session)
-
-		personaMsg := core.NewRecord(col)
-		personaMsg.Set("session", sessionId)
-		personaMsg.Set("speaker", "persona")
-		personaMsg.Set("content", resp.Reply)
-		personaMsg.Set("sequence", len(history))
-		personaMsg.Set("sent_at", "")
-		personaMsg.Set("message_kind", "persona_reply")
-		app.Save(personaMsg)
-
-		if resp.ScheduledDelay > 0 {
-			ScheduleFollowUp(
-				app,
-				sessionId,
-				persona.Id,
-				"follow_up",
-				resp.Reply,
-				resp.ScheduledDelay,
-			)
+		result, err := flows.TextingTurn(app, engine, sessionId, user.Id, content)
+		if err != nil {
+			app.Logger().Error("Failed to generate persona reply", "error", err, "sessionId", sessionId, "userId", user.Id)
+			if result != nil && result.UserMessageRecordID != "" {
+				return e.HTML(http.StatusOK, fmt.Sprintf(`<div class="chat chat-end">
+					<div class="chat-header text-sm text-base-content/60 mb-1">You</div>
+					<div class="chat-bubble chat-bubble-primary">%s</div>
+				</div>
+				<div id="chat-error" hx-swap-oob="innerHTML"><div class="alert alert-error">Your message was sent, but the persona reply failed. Please try again.</div></div>`, html.EscapeString(content)))
+			}
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to generate a reply. Please try again.</div>")
 		}
 
-		html := fmt.Sprintf(`<div class="chat chat-end">
+		personaName := result.PersonaName
+		if personaName == "" {
+			personaName = persona.GetString("name")
+		}
+
+		bubbles := fmt.Sprintf(`<div class="chat chat-end">
 			<div class="chat-header text-sm text-base-content/60 mb-1">You</div>
 			<div class="chat-bubble chat-bubble-primary">%s</div>
 		</div>
 		<div class="chat chat-start">
 			<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
 			<div class="chat-bubble">%s</div>
-		</div>`, content, persona.GetString("name"), resp.Reply)
+		</div>
+		<div id="chat-error" hx-swap-oob="innerHTML"></div>`, html.EscapeString(content), html.EscapeString(personaName), html.EscapeString(result.PersonaReply))
 
-		return e.HTML(http.StatusOK, html)
+		if result.PersonaMessageSequence > 0 {
+			e.Response.Header().Set("HX-Trigger", fmt.Sprintf(`{"personaMessageSaved":{"sequence":%d}}`, result.PersonaMessageSequence))
+		}
+		return e.HTML(http.StatusOK, bubbles)
 	}
 }
 
@@ -370,21 +519,29 @@ func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 			afterSeq = "0"
 		}
 
-		records, _ := app.FindRecordsByFilter(
+		records, err := app.FindRecordsByFilter(
 			"messages",
 			"session = {:sessionId} && sequence > {:afterSeq} && speaker = 'persona'",
 			"sequence",
 			10, 0,
 			map[string]any{"sessionId": sessionId, "afterSeq": afterSeq},
 		)
+		if err != nil {
+			app.Logger().Error("Failed to poll new messages", "error", err, "sessionId", sessionId)
+			return e.String(http.StatusOK, "")
+		}
 
 		if len(records) == 0 {
 			return e.String(http.StatusOK, "")
 		}
 
-		persona, _ := app.FindRecordById("personas", session.GetString("persona"))
+		persona, err := app.FindRecordById("personas", session.GetString("persona"))
+		if err != nil || persona == nil {
+			return e.String(http.StatusOK, "")
+		}
 
 		var html string
+		lastSequence := int(records[len(records)-1].GetInt("sequence"))
 		for _, r := range records {
 			html += fmt.Sprintf(`<div class="chat chat-start">
 				<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
@@ -392,11 +549,12 @@ func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 			</div>`, persona.GetString("name"), r.GetString("content"))
 		}
 
+		e.Response.Header().Set("HX-Trigger", fmt.Sprintf(`{"personaMessageSaved":{"sequence":%d}}`, lastSequence))
 		return e.HTML(http.StatusOK, html)
 	}
 }
 
-func endSessionHandler(app core.App) func(e *core.RequestEvent) error {
+func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
 		user := GetAuthRecord(e, app)
 		if user == nil {
@@ -404,24 +562,25 @@ func endSessionHandler(app core.App) func(e *core.RequestEvent) error {
 		}
 
 		sessionId := e.Request.PathValue("id")
-		session, err := app.FindRecordById("sessions", sessionId)
+		_, err := loadOwnedSession(app, sessionId, user.Id)
 		if err != nil {
+			if errors.Is(err, ErrForbiddenSession) {
+				return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
+			}
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
 		}
 
-		if session.GetString("user") != user.Id {
-			return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
+		if err := flows.EndSession(app, engine, sessionId, user.Id); err != nil {
+			app.Logger().Error("Failed to end session", "error", err, "sessionId", sessionId, "userId", user.Id)
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to end the session. Please try again.</div>")
 		}
 
-		session.Set("status", "completed")
-		app.Save(session)
-
-		go func() {
-			updateSessionMemory(app, sessionId)
-			updatePersonaUserMemory(app, sessionId)
-		}()
-
-		e.Response.Header().Set("HX-Redirect", "/")
+		e.Response.Header().Set("HX-Redirect", "/dashboard")
 		return e.String(http.StatusOK, "")
 	}
+}
+
+func shouldGeneratePersonaOpening(initiator string) bool {
+	return initiator == "persona"
 }

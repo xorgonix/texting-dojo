@@ -2,22 +2,21 @@ package handlers
 
 import (
 	"net/http"
-	"time"
+	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
 )
 
+func renderAuthPage(e *core.RequestEvent, title, content, errMsg string) error {
+	return RenderPage(e, content+".html", &AuthPageView{
+		Title:        title,
+		Content:      content,
+		ErrorMessage: errMsg,
+	})
+}
+
 func loginPageHandler(e *core.RequestEvent) error {
-	data := map[string]any{
-		"title":   "Login",
-		"content": "login",
-		"user":    GetAuthRecord(e, nil),
-	}
-	html, err := renderTemplate("layout.html", data)
-	if err != nil {
-		return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
-	}
-	return e.HTML(http.StatusOK, html)
+	return renderAuthPage(e, "Login", "login", "")
 }
 
 func loginHandler(app core.App) func(e *core.RequestEvent) error {
@@ -27,48 +26,43 @@ func loginHandler(app core.App) func(e *core.RequestEvent) error {
 
 		records, err := app.FindRecordsByFilter("users", "email = {:email}", "", 1, 0, map[string]any{"email": email})
 		if err != nil || len(records) == 0 {
-			return loginPageWithError(e, "Invalid email or password")
+			return renderAuthPage(e, "Login", "login", "Invalid email or password")
 		}
 
 		record := records[0]
 		if !record.ValidatePassword(password) {
-			return loginPageWithError(e, "Invalid email or password")
+			return renderAuthPage(e, "Login", "login", "Invalid email or password")
 		}
 
 		token, err := record.NewAuthToken()
 		if err != nil {
-			return loginPageWithError(e, "Token error")
+			app.Logger().Error("Token generation failed", "error", err)
+			return renderAuthPage(e, "Login", "login", "Login failed. Please try again.")
 		}
 
-		cookie := &http.Cookie{
-			Name:     "auth_cookie",
-			Value:    token,
-			Path:     "/",
-			HttpOnly: true,
-			Expires:  time.Now().Add(7 * 24 * time.Hour),
-		}
-		e.SetCookie(cookie)
+		setAuthCookie(e, token)
 
-		e.Response.Header().Set("HX-Redirect", "/logged-in")
-		return e.String(http.StatusOK, "")
+		return e.Redirect(http.StatusSeeOther, "/login-success")
 	}
 }
 
-func loginPageWithError(e *core.RequestEvent, errMsg string) error {
-	return e.HTML(http.StatusBadRequest, `<div class="alert alert-error mb-4">`+errMsg+`</div>`)
+func loginSuccessPageHandler(app core.App) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user, err := RequireAuth(e, app)
+		if err != nil {
+			return err
+		}
+
+		return RenderPage(e, "logged_in.html", &SuccessPageView{
+			Title:   "Logged In",
+			Content: "logged_in",
+			User:    user,
+		})
+	}
 }
 
 func registerPageHandler(e *core.RequestEvent) error {
-	data := map[string]any{
-		"title":   "Register",
-		"content": "register",
-		"user":    GetAuthRecord(e, nil),
-	}
-	html, err := renderTemplate("layout.html", data)
-	if err != nil {
-		return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
-	}
-	return e.HTML(http.StatusOK, html)
+	return renderAuthPage(e, "Register", "register", "")
 }
 
 func registerHandler(app core.App) func(e *core.RequestEvent) error {
@@ -79,90 +73,82 @@ func registerHandler(app core.App) func(e *core.RequestEvent) error {
 		passwordConfirm := e.Request.FormValue("passwordConfirm")
 
 		if password != passwordConfirm {
-			return registerPageWithError(e, "Passwords do not match")
+			return renderAuthPage(e, "Register", "register", "Passwords do not match")
+		}
+
+		if len(password) < 8 {
+			return renderAuthPage(e, "Register", "register", "Password must be at least 8 characters")
+		}
+
+		if name == "" || email == "" {
+			return renderAuthPage(e, "Register", "register", "Name and email are required")
 		}
 
 		col, err := app.FindCollectionByNameOrId("users")
 		if err != nil {
-			return registerPageWithError(e, "System error")
+			app.Logger().Error("Users collection not found", "error", err)
+			return renderAuthPage(e, "Register", "register", "System error. Please try again later.")
 		}
 
 		record := core.NewRecord(col)
 		record.Set("name", name)
-		record.Set("email", email)
-		record.Set("password", password)
-		record.Set("passwordConfirm", passwordConfirm)
-		record.Set("verified", true)
+		record.SetEmail(email)
+		record.SetPassword(password)
+		record.SetVerified(true)
 
 		if err := app.Save(record); err != nil {
-			return registerPageWithError(e, err.Error())
+			app.Logger().Error("Registration save failed", "error", err, "email", email)
+			errStr := strings.ToLower(err.Error())
+			if strings.Contains(errStr, "unique") || strings.Contains(errStr, "already exists") {
+				return renderAuthPage(e, "Register", "register", "An account with that email already exists. Try logging in instead.")
+			}
+			return renderAuthPage(e, "Register", "register", "Failed to create account. Please try again.")
 		}
 
 		token, err := record.NewAuthToken()
 		if err != nil {
-			return registerPageWithError(e, "Token error")
+			app.Logger().Error("Token generation failed", "error", err)
+			return renderAuthPage(e, "Register", "register", "Account created but login failed. Please try logging in.")
 		}
 
-		cookie := &http.Cookie{
-			Name:     "auth_cookie",
-			Value:    token,
-			Path:     "/",
-			HttpOnly: true,
-			Expires:  time.Now().Add(7 * 24 * time.Hour),
-		}
-		e.SetCookie(cookie)
+		setAuthCookie(e, token)
 
-		e.Response.Header().Set("HX-Redirect", "/registered")
-		return e.String(http.StatusOK, "")
+		return e.Redirect(http.StatusSeeOther, "/register-success")
 	}
 }
 
-func registerPageWithError(e *core.RequestEvent, errMsg string) error {
-	return e.HTML(http.StatusBadRequest, `<div class="alert alert-error mb-4">`+errMsg+`</div>`)
-}
-
-func registeredPageHandler(app core.App) func(e *core.RequestEvent) error {
+func registerSuccessPageHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
-		data := map[string]any{
-			"title":        "Account Created",
-			"content":      "registered",
-			"user":         GetAuthRecord(e, app),
-			"redirect_url": "/",
-		}
-		html, err := renderTemplate("layout.html", data)
+		user, err := RequireAuth(e, app)
 		if err != nil {
-			return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
+			return err
 		}
-		return e.HTML(http.StatusOK, html)
-	}
-}
 
-func loggedInPageHandler(app core.App) func(e *core.RequestEvent) error {
-	return func(e *core.RequestEvent) error {
-		data := map[string]any{
-			"title":        "Welcome Back",
-			"content":      "logged_in",
-			"user":         GetAuthRecord(e, app),
-			"redirect_url": "/",
-		}
-		html, err := renderTemplate("layout.html", data)
-		if err != nil {
-			return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
-		}
-		return e.HTML(http.StatusOK, html)
+		return RenderPage(e, "registered.html", &SuccessPageView{
+			Title:   "Account Created",
+			Content: "registered",
+			User:    user,
+		})
 	}
 }
 
 func logoutHandler(e *core.RequestEvent) error {
-	cookie := &http.Cookie{
-		Name:     "auth_cookie",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   -1,
-	}
-	e.SetCookie(cookie)
+	clearAuthCookie(e)
 
-	e.Response.Header().Set("HX-Redirect", "/login")
-	return e.String(http.StatusOK, "")
+	return e.Redirect(http.StatusSeeOther, "/login")
+}
+
+func welcomePageHandler(app core.App) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user, err := RequireAuth(e, app)
+		if err != nil {
+			return err
+		}
+
+		return RenderPage(e, "welcome.html", &WelcomePageView{
+			Title:   "Welcome",
+			Content: "welcome",
+			User:    user,
+		})
+	}
 }

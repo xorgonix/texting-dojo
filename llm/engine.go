@@ -3,6 +3,7 @@ package llm
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type PersonaEngine struct {
@@ -35,7 +36,7 @@ func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, e
 		return nil, fmt.Errorf("analysis failed: %w", err)
 	}
 
- newState, _ := parseStateDelta(ctx.State, analysisResult["state_delta"])
+	newState, _ := parseStateDelta(ctx.State, analysisResult["state_delta"])
 	score, _ := parseScore(analysisResult["score"])
 	perception, _ := analysisResult["perception"].(string)
 	privateNotes, _ := analysisResult["private_notes"].(string)
@@ -52,7 +53,10 @@ func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, e
 		return nil, fmt.Errorf("reply generation failed: %w", err)
 	}
 
-	reply, _ := replyResult["reply"].(string)
+	reply, err := ReplyFromResult(replyResult)
+	if err != nil {
+		return nil, fmt.Errorf("reply generation failed: %w", err)
+	}
 	scheduledDelay, _ := replyResult["scheduled_delay_minutes"].(float64)
 
 	return &PersonaResponse{
@@ -87,7 +91,16 @@ func (e *PersonaEngine) GenerateOpening(config PersonaConfig, scenarioDesc, star
 		return "", fmt.Errorf("opening generation failed: %w", err)
 	}
 
-	reply, _ := result["reply"].(string)
+	return ReplyFromResult(result)
+}
+
+// ReplyFromResult validates the one field required for a visible persona message.
+func ReplyFromResult(result map[string]any) (string, error) {
+	reply, ok := result["reply"].(string)
+	reply = strings.TrimSpace(reply)
+	if !ok || reply == "" {
+		return "", fmt.Errorf("LLM response is missing a non-empty reply")
+	}
 	return reply, nil
 }
 
@@ -97,7 +110,7 @@ func parseStateDelta(current PersonaState, delta any) (*PersonaState, error) {
 	deltaMap, ok := delta.(map[string]any)
 	if !ok {
 		return &state, nil
-	 }
+	}
 
 	if v, ok := deltaMap["engagement"].(float64); ok {
 		state.Engagement = clamp(state.Engagement+v, 0, 10)

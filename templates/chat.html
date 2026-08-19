@@ -4,36 +4,47 @@
     <div class="bg-base-200 rounded-t-lg p-4 border-b border-base-300">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-lg font-semibold">{{.session.ScenarioName}}</h1>
-                <p class="text-sm text-base-content/60">{{.session.PersonaName}}</p>
+                <h1 class="text-lg font-semibold">{{.Session.ScenarioName}}</h1>
+                <p class="text-sm text-base-content/60">{{.Session.PersonaName}}</p>
             </div>
-            <div class="flex gap-2">
-                <span class="badge badge-sm">{{.session.Mode}}</span>
-                <a href="/session/{{.session.Id}}/debrief" class="btn btn-sm btn-info">Debrief</a>
-                <button hx-post="/session/{{.session.Id}}/end"
+            <div class="flex flex-wrap gap-2">
+                <span class="badge badge-sm">{{.Session.Mode}}</span>
+                <a href="/dashboard" class="btn btn-sm btn-outline tooltip tooltip-bottom" data-tip="Return to your dashboard">Dashboard</a>
+                <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-info tooltip tooltip-bottom" data-tip="View coaching feedback for this session">Debrief</a>
+                <button hx-post="/session/{{.Session.Id}}/end"
                         hx-confirm="End this session?"
-                        hx-redirect="/"
-                        class="btn btn-sm btn-outline">
+                        hx-redirect="/dashboard"
+                        class="btn btn-sm btn-outline tooltip tooltip-bottom"
+                        data-tip="Finish this session so you can generate a debrief">
                     End Session
                 </button>
             </div>
         </div>
-        {{if .session.Objective}}
+        {{if .Session.Objective}}
         <div class="mt-2 text-sm bg-base-300 rounded p-2">
-            <strong>Objective:</strong> {{.session.Objective}}
+            <strong>Objective:</strong> {{.Session.Objective}}
+        </div>
+        {{end}}
+        {{if eq .Session.Initiator "user"}}
+        <div class="mt-2 rounded p-3 text-sm bg-primary/10 border border-primary/20">
+            <strong>Your turn.</strong> This exercise starts with you; nothing has been sent yet.
+            {{if .Session.UserOpeningPrompt}}
+            <div class="mt-2 text-base-content/70"><span class="font-medium">Optional starting idea:</span> “{{.Session.UserOpeningPrompt}}”</div>
+            {{end}}
         </div>
         {{end}}
     </div>
 
     <!-- Message Stream -->
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-base-100" x-ref="messagesContainer"
-         hx-get="/session/{{.session.Id}}/poll?after={{.lastSequence}}"
+    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-base-100" aria-live="polite" aria-relevant="additions" x-ref="messagesContainer"
+         hx-get="/session/{{.Session.Id}}/poll"
+         hx-vals='js:{after: window.sessionPollAfter}'
          hx-trigger="every 10s"
          hx-swap="beforeend">
-        {{range .messages}}
+        {{range .Messages}}
         <div class="chat {{if eq .Speaker "user"}}chat-end{{else}}chat-start{{end}}">
             <div class="chat-header text-sm text-base-content/60 mb-1">
-                {{if eq .Speaker "user"}}You{{else}}{{$.session.PersonaName}}{{end}}
+                {{if eq .Speaker "user"}}You{{else}}{{$.Session.PersonaName}}{{end}}
                 {{if eq .Speaker "coach"}}<span class="badge badge-xs badge-info ml-1">coach</span>{{end}}
                 {{if eq .Speaker "system"}}<span class="badge badge-xs badge-ghost ml-1">system</span>{{end}}
             </div>
@@ -53,23 +64,26 @@
 
     <!-- Input Area -->
     <div class="bg-base-200 rounded-b-lg p-4 border-t border-base-300">
-        {{if eq .session.Status "active"}}
-        <form hx-post="/session/{{.session.Id}}/message"
+        <div id="chat-error" class="mb-2" aria-live="polite"></div>
+        {{if eq .Session.Status "active"}}
+        <form hx-post="/session/{{.Session.Id}}/message"
               hx-target="#messages"
               hx-swap="beforeend"
-              hx-on::after-request="this.reset()"
               x-ref="messageForm"
               class="flex gap-2">
             <input type="text"
                    name="content"
-                   placeholder="Type a message..."
-                   class="input input-bordered flex-1"
+                   aria-label="Message to {{.Session.PersonaName}}"
+                   autocomplete="off"
+                   placeholder="Type your message…"
+                   class="input input-bordered flex-1 tooltip tooltip-top"
+                   data-tip="Type naturally — just like a real text conversation"
                    x-model="messageInput"
                    :disabled="isTyping"
-                   @keydown.enter.prevent="sendMessage()"
                    required />
             <button type="submit"
-                    class="btn btn-primary"
+                    class="btn btn-primary tooltip tooltip-top"
+                    data-tip="Send your message"
                     :disabled="isTyping || !messageInput.trim()">
                 Send
             </button>
@@ -77,14 +91,22 @@
         {{else}}
         <div class="text-center text-base-content/60">
             This session has ended.
-            <a href="/session/{{.session.Id}}/debrief" class="btn btn-sm btn-primary ml-2">View Debrief</a>
-            <a href="/" class="btn btn-sm btn-outline ml-2">Back to Dashboard</a>
+            <a href="/session/{{.Session.Id}}/debrief" class="btn btn-sm btn-primary ml-2">View Debrief</a>
+            <a href="/dashboard" class="btn btn-sm btn-outline ml-2">Back to Dashboard</a>
         </div>
         {{end}}
     </div>
 </div>
 
 <script>
+window.sessionPollAfter = {{.LastSequence}};
+document.body.addEventListener('personaMessageSaved', function (event) {
+    const sequence = Number(event.detail && event.detail.sequence);
+    if (Number.isFinite(sequence) && sequence > window.sessionPollAfter) {
+        window.sessionPollAfter = sequence;
+    }
+});
+
 function chatSession() {
     return {
         messageInput: '',
@@ -93,13 +115,32 @@ function chatSession() {
         init() {
             this.scrollToBottom();
 
-            document.body.addEventListener('htmx:afterRequest', (e) => {
+            document.body.addEventListener('htmx:beforeSend', (e) => {
                 if (e.detail.pathInfo?.requestPath?.includes('/message')) {
+                    this.isTyping = true;
+                }
+            });
+
+            document.body.addEventListener('htmx:afterRequest', (e) => {
+                const path = e.detail.pathInfo?.requestPath || '';
+                if (path.includes('/message')) {
+                    this.isTyping = false;
+                    if (e.detail.successful) {
+                        this.messageInput = '';
+                        this.$refs.messageForm.reset();
+                    }
                     this.scrollToBottom();
                 }
-                if (e.detail.pathInfo?.requestPath?.includes('/poll')) {
+                if (path.includes('/poll')) {
                     this.scrollToBottom();
                 }
+            });
+
+            document.body.addEventListener('htmx:responseError', (e) => {
+                if (!e.detail.pathInfo?.requestPath?.includes('/message')) return;
+                this.isTyping = false;
+                const errorTarget = document.getElementById('chat-error');
+                errorTarget.innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
             });
         },
 
@@ -107,19 +148,6 @@ function chatSession() {
             this.$nextTick(() => {
                 this.$refs.messagesContainer.scrollTop = this.$refs.messagesContainer.scrollHeight;
             });
-        },
-
-        sendMessage() {
-            if (!this.messageInput.trim() || this.isTyping) return;
-            this.isTyping = true;
-
-            this.$refs.messageForm.dispatchEvent(new Event('submit'));
-
-            setTimeout(() => {
-                this.isTyping = false;
-                this.messageInput = '';
-                this.scrollToBottom();
-            }, 2000);
         }
     }
 }

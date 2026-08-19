@@ -2,47 +2,83 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
 
+	"texting-dojo/internal/debuglog"
 	"texting-dojo/llm"
 
 	"github.com/pocketbase/pocketbase/core"
 )
 
-var personaEngine *llm.PersonaEngine
-var scheduler *Scheduler
-
-func InitLLMClient() {
-	client := llm.NewClient(
-		"http://192.168.1.138:1234",
-		"lm-studio",
-		"gemma-4-12b-it-aeon-abliterated-k4",
-	)
-	personaEngine = llm.NewPersonaEngine(client)
-}
-
-func RegisterRoutes(app core.App) {
-	scheduler = NewScheduler(app, personaEngine)
-	scheduler.Start()
+func RegisterRoutes(app core.App, services *AppServices) {
+	if services != nil && services.Scheduler != nil {
+		services.Scheduler.Start()
+	}
+	var engine *llm.PersonaEngine
+	if services != nil {
+		engine = services.Engine
+	}
 
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		e.Router.GET("/", dashboardHandler(e.App))
+		e.Router.BindFunc(func(e *core.RequestEvent) error {
+			started := time.Now()
+			isPollRequest := e.Request.Method == http.MethodGet && strings.HasSuffix(e.Request.URL.Path, "/poll")
+			if !isPollRequest {
+				debuglog.Printf("http: started method=%s path=%s referer=%q htmx=%t", e.Request.Method, e.Request.URL.Path, e.Request.Referer(), isHTMX(e))
+			}
+			defer func() {
+				if r := recover(); r != nil {
+					e.App.Logger().Error("Recovered from panic", "error", fmt.Sprint(r), "path", e.Request.URL.Path)
+					debuglog.Printf("http: panic method=%s path=%s error=%v", e.Request.Method, e.Request.URL.Path, r)
+					_ = e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Something went wrong. Please try again.</div>")
+				}
+			}()
+			err := e.Next()
+			if err != nil {
+				debuglog.Printf("http: failed method=%s path=%s duration=%s error=%v", e.Request.Method, e.Request.URL.Path, time.Since(started).Round(time.Millisecond), err)
+			} else if !isPollRequest {
+				debuglog.Printf("http: completed method=%s path=%s duration=%s", e.Request.Method, e.Request.URL.Path, time.Since(started).Round(time.Millisecond))
+			}
+			return err
+		})
+
+		// Public routes
+		e.Router.GET("/", homeHandler(e.App))
 		e.Router.GET("/login", loginPageHandler)
 		e.Router.POST("/login", loginHandler(e.App))
 		e.Router.GET("/register", registerPageHandler)
 		e.Router.POST("/register", registerHandler(e.App))
 		e.Router.GET("/logout", logoutHandler)
-		e.Router.GET("/registered", registeredPageHandler(e.App))
-		e.Router.GET("/logged-in", loggedInPageHandler(e.App))
+		e.Router.GET("/help", helpPageHandler(e.App))
+		e.Router.GET("/login-success", loginSuccessPageHandler(e.App))
+		e.Router.GET("/register-success", registerSuccessPageHandler(e.App))
+
+		// Protected routes
+		e.Router.GET("/welcome", welcomePageHandler(e.App))
+		e.Router.GET("/dashboard", dashboardHandler(e.App))
 		e.Router.GET("/session/new", newSessionPageHandler(e.App))
-		e.Router.POST("/session/new", createSessionHandler(e.App))
+		e.Router.POST("/session/new", createSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}", chatPageHandler(e.App))
-		e.Router.POST("/session/{id}/message", sendMessageHandler(e.App))
-		e.Router.POST("/session/{id}/end", endSessionHandler(e.App))
+		e.Router.POST("/session/{id}/message", sendMessageHandler(e.App, engine))
+		e.Router.POST("/session/{id}/end", endSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}/poll", pollMessagesHandler(e.App))
 		e.Router.GET("/session/{id}/debrief", debriefPageHandler(e.App))
-		e.Router.POST("/session/{id}/debrief", generateDebriefHandler(e.App))
+		e.Router.POST("/session/{id}/debrief", generateDebriefHandler(e.App, engine))
+
 		return e.Next()
 	})
+}
+
+func homeHandler(app core.App) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		if isLoggedIn(e, app) {
+			return e.Redirect(http.StatusSeeOther, "/dashboard")
+		}
+		return e.Redirect(http.StatusSeeOther, "/login")
+	}
 }
 
 func buildConversationHistory(app core.App, sessionId string) ([]llm.ConversationMessage, error) {

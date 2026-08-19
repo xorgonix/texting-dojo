@@ -1,0 +1,249 @@
+{{define "content"}}
+<div class="max-w-3xl mx-auto">
+    <div class="mb-8 text-center">
+        <h1 class="text-3xl font-bold">Help & User Manual</h1>
+        <p class="text-base-content/60 mt-2">Texting with Intention — practice before you hit send.</p>
+    </div>
+
+    <!-- Table of Contents -->
+    <div class="card bg-base-200 shadow-sm mb-6">
+        <div class="card-body">
+            <h2 class="card-title text-lg">Contents</h2>
+            <ul class="list-decimal list-inside space-y-1 text-sm">
+                <li><a href="#qstart" class="link link-hover">Quick Start</a></li>
+                <li><a href="#dashboard" class="link link-hover">The Dashboard</a></li>
+                <li><a href="#start" class="link link-hover">Starting a Session</a></li>
+                <li><a href="#chat" class="link link-hover">The Chat Room</a></li>
+                <li><a href="#end" class="link link-hover">Ending a Session &amp; Debrief</a></li>
+                <li><a href="#personas" class="link link-hover">Personas</a></li>
+                <li><a href="#scenarios" class="link link-hover">Scenarios</a></li>
+                <li><a href="#modes" class="link link-hover">Modes: Simulation vs Training</a></li>
+                <li><a href="#help" class="link link-hover">The Help System</a></li>
+                <li><a href="#accounts" class="link link-hover">Accounts &amp; Settings</a></li>
+                <li><a href="#troubleshoot" class="link link-hover">Troubleshooting</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Quick Start -->
+    <div id="qstart" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Quick Start</h2>
+            <ol class="list-decimal list-inside space-y-2 text-base-content/80">
+                <li><strong>Run</strong> the server with <code class="bg-base-300 px-1 rounded">go run . serve</code>, then open your browser to <code class="bg-base-300 px-1 rounded">http://127.0.0.1:8090</code>.</li>
+                <li><strong>Register</strong> an account (name, email, password 8+). You'll land on an "Account Created" confirmation then auto-redirect to your dashboard.</li>
+                <li><strong>Log in</strong> with your email and password. You'll see "Welcome Back" then auto-redirect to your dashboard.</li>
+                <li><strong>Start a session</strong> — pick a scenario, a persona, and a mode.</li>
+                <li><strong>Text the persona</strong> like you normally would. Watch replies come back in real time.</li>
+                <li><strong>End the session</strong> to see your coaching debrief.</li>
+            </ol>
+            <p class="text-sm text-base-content/60 mt-4">On startup the server logs the LLM config and runs a health check. If you see "LLM health check FAILED", the AI backend isn't reachable — see <a href="#troubleshoot" class="link link-info">Troubleshooting</a>.</p>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">The Dashboard</h2>
+            <p class="text-base-content/80">Your home base — your coaching center.</p>
+            <ul class="list-disc list-inside space-y-1 text-base-content/80 mt-2">
+                <li><strong>Header</strong> — current trend, current focus, and the last coach note if you have one.</li>
+                <li><strong>Stat cards</strong> — hover each to see what it means:</div>
+                <ul class="list-circle list-inside ml-6 space-y-1 text-sm text-base-content/70">
+                    <li><strong>Sessions logged</strong> — sessions in your recent log.</li>
+                    <li><strong>Completed</strong> — sessions you finished.</li>
+                    <li><strong>Completion rate</strong> — finished / total (%).</li>
+                    <li><strong>Feedback coverage</strong> — sessions with a debrief (%).</li>
+                </ul>
+                </li>
+                <li><strong>Recent practice log</strong> — your last sessions. <strong>Open chat</strong> to resume, <strong>Read feedback</strong> for the debrief.</li>
+                <li><strong>Next drills</strong> — all available scenarios. <strong>New Session</strong> starts a fresh one.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Starting a Session -->
+    <div id="start" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Starting a Session</h2>
+            <p class="text-base-content/80">From the dashboard click <strong>Start next drill</strong> or <strong>New Session</strong>. On the New Session page:</p>
+            <ol class="list-decimal list-inside space-y-1 text-base-content/80 mt-2">
+                <li><strong>Choose a Scenario</strong> — the situation you'll practice. <span class="tooltip tooltip-bottom" data-tip="The situation you'll practice texting in">ⓘ</span></li>
+                <li><strong>Choose a Persona</strong> — the fictional person you'll text. <span class="tooltip tooltip-bottom" data-tip="The fictional person you'll be texting with">ⓘ</span></li>
+                <li><strong>Select a Mode</strong> — Simulation or Training. <span class="tooltip tooltip-bottom" data-tip="How the session behaves while you practice">ⓘ</span></li>
+                <li>Click <strong>Start Session</strong>, or <strong>Cancel</strong> to go back.</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Chat Room -->
+    <div id="chat" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">The Chat Room</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Element</th><th>What it does</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><span class="badge badge-outline">Session header</span></td><td>Shows the scenario name, persona, mode, and your hidden objective in a highlighted box.</td></tr>
+                        <tr><td><span class="badge badge-outline">Right bubbles</span></td><td>Your messages, styled blue.</td></tr>
+                        <tr><td><span class="badge badge-outline">Left bubbles</span></td><td>Persona messages, neutral style.</td></tr>
+                        <tr><td><span class="badge badge-outline">Input + Send</span></td><td>Type naturally. Press Enter or click Send. The persona replies in a few seconds.</td></tr>
+                        <tr><td><span class="badge badge-outline">Dashboard</span></td><td>Leave the session (it stays in progress) — returns to the dashboard.</td></tr>
+                        <tr><td><span class="badge badge-info">Debrief</span></td><td>Generate or view coaching feedback.</td></tr>
+                        <tr><td><span class="badge badge-outline">End Session</span></td><td>Mark the session complete. Asks for confirmation.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-sm text-base-content/60 mt-3">The app polls every 10 seconds for delayed persona follow-ups. If the persona seems slow, give it a moment.</p>
+        </div>
+    </div>
+
+    <!-- Ending & Debrief -->
+    <div id="end" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Ending a Session &amp; Generating a Debrief</h2>
+            <p class="text-base-content/80">Click <strong>End Session</strong> in the chat header (it asks for confirmation). Your session is saved and a debrief is generated. You can also click <strong>Debrief</strong> at any time without ending.</p>
+            <p class="text-base-content/80 mt-2">A debrief contains:</p>
+            <ul class="list-disc list-inside space-y-1 text-base-content/80 mt-2">
+                <li><strong>Overall Result</strong> — Success, Partial Success, or Needs Work.</li>
+                <li><strong>Coach Summary</strong> — feedback on your conversation.</li>
+                <li><strong>Persona's Perspective</strong> — what the persona thought of you.</li>
+                <li><strong>Strengths</strong> — what you did well.</li>
+                <li><strong>Areas for Improvement</strong> — what to work on.</li>
+                <li><strong>What to Practice Next</strong> — a recommended replay drill.</li>
+            </ul>
+            <p class="text-sm text-base-content/60 mt-2">From the debrief page, click <strong>Back to Chat</strong> to resume, or <strong>Dashboard</strong> to leave.</p>
+        </div>
+    </div>
+
+    <!-- Personas -->
+    <div id="personas" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Personas</h2>
+            <p class="text-base-content/80">Each persona is a distinct texting style. There are three groups:</p>
+
+            <div class="overflow-x-auto mt-3">
+                <table class="table table-sm">
+                    <thead><tr><th>Name</th><th>Style</th><th>Best for</th></tr></thead>
+                    <tbody>
+                        <tr><td>Emma</td><td>Fast replies, lots of emoji</td><td>Warm follow-up</td></tr>
+                        <tr><td>Lena</td><td>Slow replies, thoughtful</td><td>Slow build</td></tr>
+                        <tr><td>Zoe</td><td>Dry one-liners, sharp edge</td><td>Banter and energy</td></tr>
+                        <tr><td>Riley</td><td>Voice notes, bursty energy</td><td>Banter and energy</td></tr>
+                        <tr><td>Maya</td><td>Measured, cautious, consistent</td><td>Slow build</td></tr>
+                        <tr><td>Nora</td><td>Short replies, needs space</td><td>Slow build</td></tr>
+                        <tr><td>Tessa</td><td>Calls out generic texting</td><td>Mixed signals</td></tr>
+                        <tr><td>Brooke</td><td>Hot-and-cold pacing</td><td>Mixed signals</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-sm text-base-content/60 mt-2">There are also <strong>Review Board</strong> personas (formal, skeptical reviewers) and <strong>Editor</strong> personas (developmental, line, and copy-edit feedback styles). Hover any persona card on the New Session page to see their voice sample and stable pattern.</p>
+        </div>
+    </div>
+
+    <!-- Scenarios -->
+    <div id="scenarios" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Scenarios</h2>
+            <p class="text-base-content/80">Each scenario is a specific texting situation to practice, ranked by difficulty (3–8). Hover scenario cards on the New Session page to see descriptions.</p>
+            <div class="overflow-x-auto mt-3">
+                <table class="table table-sm">
+                    <thead><tr><th>Scenario</th><th>What you practice</th><th>Diff</th></tr></thead>
+                    <tbody>
+                        <tr><td>Start from a weak opener</td><td>Recover after sending a boring "hey"</td><td>4</td></tr>
+                        <tr><td>Respond to a warm reply</td><td>Match energy and suggest a plan</td><td>3</td></tr>
+                        <tr><td>Ask one good question</td><td>Move past small talk</td><td>5</td></tr>
+                        <tr><td>Recover from a dry response</td><td>Revive a dying conversation</td><td>7</td></tr>
+                        <tr><td>Handle playful teasing</td><td>Play along without folding</td><td>5</td></tr>
+                        <tr><td>Move from banter to invitation</td><td>Transition to a real-world meetup</td><td>6</td></tr>
+                        <tr><td>Respond after a delay</td><td>Answer late without excuses</td><td>4</td></tr>
+                        <tr><td>Repair a slightly awkward message</td><td>Smooth over a miss</td><td>6</td></tr>
+                        <tr><td>Deal with skepticism</td><td>Show sincerity without being pushy</td><td>7</td></tr>
+                        <tr><td>Handle mixed signals</td><td>Stay calm when vibes are inconsistent</td><td>8</td></tr>
+                        <tr><td>Set a boundary lightly</td><td>Be firm but warm</td><td>5</td></tr>
+                        <tr><td>Exit gracefully</td><td>End things kindly without ghosting</td><td>6</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modes -->
+    <div id="modes" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Modes: Simulation vs Training</h2>
+            <div class="grid md:grid-cols-2 gap-4 mt-2">
+                <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+                    <h3 class="font-semibold">Simulation</h3>
+                    <p class="text-sm text-base-content/70 mt-1">A natural, uninterrupted conversation. The persona texts you like a real person would. You get feedback only from the debrief at the end. <span class="badge badge-xs badge-neutral">No inline coaching</span></p>
+                </div>
+                <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+                    <h3 class="font-semibold">Training</h3>
+                    <p class="text-sm text-base-content/70 mt-1">Same persona behavior, but the flow adds coaching notes as you go. The debrief also digs deeper into specific moments. <span class="badge badge-xs badge-info">Inline coaching</span></p>
+                </div>
+            </div>
+            <p class="text-sm text-base-content/60 mt-3">Both modes store the same message stream and produce the same debrief. Use <strong>Simulation</strong> for free rehearsal, <strong>Training</strong> when you want ongoing feedback.</p>
+        </div>
+    </div>
+
+    <!-- Help System -->
+    <div id="help" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">The Help System</h2>
+            <ul class="list-disc list-inside space-y-1 text-base-content/80">
+                <li><strong>Tooltips</strong> — hover over buttons, badges, and stat cards throughout the app to see what they do.</li>
+                <li><strong>This page</strong> — bookmark <strong>/help</strong> or click <strong>Help</strong> in the navbar (top-right) to open it from any page.</li>
+                <li><strong>Navigation cheat sheet</strong> — see the table above for every button.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Accounts & Settings -->
+    <div id="accounts" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Accounts &amp; Settings</h2>
+            <p class="text-base-content/80">Click your email in the navbar to open the dropdown: Dashboard, New Session, Help, and Logout.</p>
+            <p class="text-base-content/80 mt-2">All application settings are read from the local <code>config.json</code> file. Copy <code>config.example.json</code> to <code>config.json</code>, then edit the server, LLM, debug, and scheduler values before launching.</p>
+            <p class="text-sm text-base-content/60 mt-2">Set <code>debug</code> to <code>true</code> in <code>config.json</code> to print request, flow, and LLM timing traces to the server console. API keys and chat content are not logged.</p>
+        </div>
+    </div>
+    <!-- Troubleshooting -->
+    <div id="troubleshoot" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Troubleshooting</h2>
+            <div class="join join-vertical w-full">
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">LLM health check FAILED on startup</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>The AI backend isn't reachable. Make sure the LLM server (e.g. LM Studio) is running, the <code>llm.base_url</code> is correct, and no firewall blocks the port.</p>
+                    </div>
+                </div>
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">Persona reply never appears</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>The persona is an AI model and may take up to 60s to reply. Some personas send delayed follow-ups — the app polls every 10s. If no reply comes and no error shows, end the session and start a new one.</p>
+                    </div>
+                </div>
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">Login / registration issues</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>"An account with that email already exists" means use Login instead. Passwords must be 8+ characters and match. Every user-facing error shows as an inline red alert on the page.</p>
+                    </div>
+                </div>
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">Session seems stuck on "typing"</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>Give it up to a minute. If still stuck, End Session and start a new one. Check the server terminal for error logs (every error is logged there).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

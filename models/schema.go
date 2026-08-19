@@ -63,9 +63,11 @@ func personasCollection() *core.Collection {
 	col.Fields.Add(
 		&core.TextField{Name: "name", Required: true},
 		&core.TextField{Name: "slug", Required: true},
+		&core.SelectField{Name: "persona_set", Values: []string{"dating", "review_board", "book_review", "editor"}},
 		&core.EditorField{Name: "public_profile_md"},
 		&core.EditorField{Name: "private_profile_md"},
 		&core.EditorField{Name: "voice_sample_md"},
+		&core.EditorField{Name: "stable_pattern_md"},
 		&core.JSONField{Name: "boundaries_json"},
 		&core.JSONField{Name: "starting_state_json"},
 		&core.JSONField{Name: "allowed_mediums_json"},
@@ -80,6 +82,7 @@ func sessionsCollection() *core.Collection {
 	col.Fields.Add(
 		&core.SelectField{Name: "mode", Values: []string{"simulation", "training"}},
 		&core.SelectField{Name: "initiator", Values: []string{"user", "persona"}},
+		&core.EditorField{Name: "objective"},
 		&core.JSONField{Name: "current_state_json"},
 		&core.EditorField{Name: "session_summary_md"},
 		&core.SelectField{Name: "status", Values: []string{"active", "completed", "abandoned"}},

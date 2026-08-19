@@ -1,70 +1,167 @@
 package handlers
 
 import (
-	"net/http"
-
 	"github.com/pocketbase/pocketbase/core"
 )
 
-func dashboardHandler(app core.App) func(e *core.RequestEvent) error {
-	return func(e *core.RequestEvent) error {
-		user := GetAuthRecord(e, app)
+func loadDashboardData(app core.App, user *core.Record) *DashboardPageView {
+	records, err := app.FindRecordsByFilter(
+		"sessions",
+		"user = {:userId}",
+		"-started_at",
+		10, 0,
+		map[string]any{"userId": user.Id},
+	)
+	if err != nil {
+		app.Logger().Error("dashboard: failed to load sessions for user", "userId", user.Id, "error", err)
+	}
+	var sessions []SessionSummaryView
+	var completedSessions int
+	var activeSessions int
+	var feedbackSessions int
+	var successCount int
+	var partialCount int
+	var needsWorkCount int
+	var latestObjective string
+	var latestOutcome string
+	var latestCoachSummary string
+	var latestReplay string
+	for _, r := range records {
+		status := r.GetString("status")
+		switch status {
+		case "completed":
+			completedSessions++
+		case "active":
+			activeSessions++
+		}
 
-		var sessions []map[string]any
-		if user != nil {
-			records, _ := app.FindRecordsByFilter(
-				"sessions",
-				"user = {:userId}",
-				"-started_at",
-				10, 0,
-				map[string]any{"userId": user.Id},
-			)
-			for _, r := range records {
-				sessions = append(sessions, map[string]any{
-					"Id":     r.Id,
-					"Status": r.GetString("status"),
-					"Mode":   r.GetString("mode"),
-				})
+		var scenarioName string
+		scenario, scenarioErr := app.FindRecordById("scenarios", r.GetString("scenario"))
+		if scenarioErr != nil {
+			app.Logger().Error("dashboard: failed to load scenario", "scenarioId", r.GetString("scenario"), "sessionId", r.Id, "error", scenarioErr)
+		} else if scenario != nil {
+			scenarioName = scenario.GetString("name")
+		}
+
+		var personaName string
+		persona, personaErr := app.FindRecordById("personas", r.GetString("persona"))
+		if personaErr != nil {
+			app.Logger().Error("dashboard: failed to load persona", "personaId", r.GetString("persona"), "sessionId", r.Id, "error", personaErr)
+		} else if persona != nil {
+			personaName = persona.GetString("name")
+		}
+
+		if latestObjective == "" {
+			latestObjective = r.GetString("objective")
+		}
+
+		debriefRecords, debriefErr := app.FindRecordsByFilter(
+			"debriefs",
+			"session = {:sessionId}",
+			"-created",
+			1, 0,
+			map[string]any{"sessionId": r.Id},
+		)
+		if debriefErr != nil {
+			app.Logger().Error("dashboard: failed to load debrief", "sessionId", r.Id, "error", debriefErr)
+		} else if len(debriefRecords) > 0 {
+			feedbackSessions++
+			debrief := debriefRecords[0]
+			outcome := debrief.GetString("overall_result")
+			switch outcome {
+			case "success":
+				successCount++
+			case "partial":
+				partialCount++
+			case "needs_work":
+				needsWorkCount++
+			}
+
+			if latestOutcome == "" {
+				latestOutcome = outcome
+				latestCoachSummary = debrief.GetString("coach_summary_md")
+				latestReplay = debrief.GetString("recommended_replay_md")
 			}
 		}
 
-		scenarioRecords, _ := app.FindRecordsByFilter(
-			"scenarios",
-			"status = 'active'",
-			"difficulty",
-			20, 0,
-			nil,
-		)
+		sessions = append(sessions, SessionSummaryView{
+			Id:           r.Id,
+			Status:       status,
+			Mode:         r.GetString("mode"),
+			ScenarioName: scenarioName,
+			PersonaName:  personaName,
+		})
+	}
 
-		type scenarioView struct {
-			Id          string
-			Name        string
-			Description string
-			Initiator   string
-			Difficulty  float64
-		}
-		var scenarios []scenarioView
-		for _, r := range scenarioRecords {
-			scenarios = append(scenarios, scenarioView{
-				Id:          r.Id,
-				Name:        r.GetString("name"),
-				Description: r.GetString("description"),
-				Initiator:   r.GetString("initiator"),
-				Difficulty:  r.GetFloat("difficulty"),
-			})
-		}
+	scenarioRecords, err := app.FindRecordsByFilter(
+		"scenarios",
+		"status = 'active'",
+		"difficulty",
+		20, 0,
+		nil,
+	)
+	if err != nil {
+		app.Logger().Error("dashboard: failed to load active scenarios", "userId", user.Id, "error", err)
+	}
 
-		data := map[string]any{
-			"title":     "Dashboard",
-			"content":   "dashboard",
-			"user":      user,
-			"sessions":  sessions,
-			"scenarios": scenarios,
-		}
-		html, err := renderTemplate("layout.html", data)
+	var scenarios []ScenarioView
+	for _, r := range scenarioRecords {
+		scenarios = append(scenarios, ScenarioView{
+			Id:          r.Id,
+			Name:        r.GetString("name"),
+			Description: r.GetString("description"),
+			Initiator:   r.GetString("initiator"),
+			Difficulty:  r.GetFloat("difficulty"),
+		})
+	}
+
+	trendLabel := "Keep practicing"
+	switch {
+	case successCount > needsWorkCount && successCount > 0:
+		trendLabel = "Trending up"
+	case partialCount > 0 && successCount == 0:
+		trendLabel = "Building consistency"
+	case needsWorkCount > successCount:
+		trendLabel = "Focus on fundamentals"
+	}
+
+	completionRate := 0
+	feedbackCoverage := 0
+	if len(records) > 0 {
+		completionRate = (completedSessions * 100) / len(records)
+		feedbackCoverage = (feedbackSessions * 100) / len(records)
+	}
+
+	return &DashboardPageView{
+		Title:              "Dashboard",
+		Content:            "dashboard",
+		User:               user,
+		Sessions:           sessions,
+		Scenarios:          scenarios,
+		TotalSessions:      len(records),
+		CompletedSessions:  completedSessions,
+		ActiveSessions:     activeSessions,
+		FeedbackSessions:   feedbackSessions,
+		CompletionRate:     completionRate,
+		FeedbackCoverage:   feedbackCoverage,
+		SuccessCount:       successCount,
+		PartialCount:       partialCount,
+		NeedsWorkCount:     needsWorkCount,
+		TrendLabel:         trendLabel,
+		LatestObjective:    latestObjective,
+		LatestOutcome:      latestOutcome,
+		LatestCoachSummary: latestCoachSummary,
+		LatestReplay:       latestReplay,
+	}
+}
+
+func dashboardHandler(app core.App) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user, err := RequireAuth(e, app)
 		if err != nil {
-			return e.HTML(http.StatusInternalServerError, "Template error: "+err.Error())
+			return err
 		}
-		return e.HTML(http.StatusOK, html)
+
+		return RenderPage(e, "dashboard.html", loadDashboardData(app, user))
 	}
 }
