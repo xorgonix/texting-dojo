@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"texting-dojo/flows"
+	"texting-dojo/internal/debuglog"
 	"texting-dojo/llm"
 	"texting-dojo/nodes"
 
@@ -683,7 +684,7 @@ func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Req
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
 		}
 		e.Response.Header().Set("HX-Retarget", "#chat-error")
-		app.Logger().Debug("End session request", "sessionId", sessionId, "status", session.GetString("status"), "userId", user.Id)
+		debuglog.Printf("session: end request session_id=%s status=%s user_id=%s", sessionId, session.GetString("status"), user.Id)
 
 		if session.GetString("status") == "active" {
 			if err := flows.EndSession(app, engine, sessionId, user.Id); err != nil {
