@@ -59,6 +59,8 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		// Protected routes
 		e.Router.GET("/welcome", welcomePageHandler(e.App))
 		e.Router.GET("/dashboard", dashboardHandler(e.App))
+		e.Router.GET("/people", peoplePageHandler(e.App))
+		e.Router.GET("/reviews", reviewsPageHandler(e.App))
 		e.Router.GET("/session/new", newSessionPageHandler(e.App))
 		e.Router.POST("/session/new", createSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}", chatPageHandler(e.App))

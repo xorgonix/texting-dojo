@@ -105,6 +105,38 @@ type DebriefView struct {
 	NeedsUpdate        bool
 }
 
+type PersonPracticeView struct {
+	PersonaId     string
+	PersonaName   string
+	PersonaSet    string
+	SessionCount  int
+	LastScenario  string
+	LastStatus    string
+	LastStartedAt string
+	LastSessionId string
+}
+
+type PeoplePageView struct {
+	Title   string
+	Content string
+	User    *core.Record
+	People  []PersonPracticeView
+}
+
+type ReviewListItem struct {
+	SessionId    string
+	ScenarioName string
+	PersonaName  string
+	Outcome      string
+	CreatedAt    string
+}
+
+type ReviewsPageView struct {
+	Title   string
+	Content string
+	User    *core.Record
+	Reviews []ReviewListItem
+}
 type DashboardPageView struct {
 	Title              string
 	Content            string
@@ -112,6 +144,7 @@ type DashboardPageView struct {
 	Sessions           []SessionSummaryView
 	ShowArchived       bool
 	ArchivedSessions   int
+	ActiveSession      *SessionSummaryView
 	Scenarios          []ScenarioView
 	TotalSessions      int
 	CompletedSessions  int

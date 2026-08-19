@@ -26,6 +26,8 @@ func TestNavigationTemplatesRender(t *testing.T) {
 	}{
 		{name: "dashboard.html", data: &DashboardPageView{Title: "Dashboard", Content: "dashboard"}},
 		{name: "new_session.html", data: &NewSessionPageView{Title: "New Session", Content: "new_session"}},
+		{name: "people.html", data: &PeoplePageView{Title: "People", Content: "people"}},
+		{name: "reviews.html", data: &ReviewsPageView{Title: "Reviews", Content: "reviews"}},
 	}
 
 	for _, page := range pages {
@@ -34,8 +36,8 @@ func TestNavigationTemplatesRender(t *testing.T) {
 			if err != nil {
 				t.Fatalf("renderTemplate() error = %v", err)
 			}
-			if !strings.Contains(html, "New Session") {
-				t.Fatalf("rendered page does not include the global New Session navigation")
+			if !strings.Contains(html, "Primary navigation") {
+				t.Fatalf("rendered page does not include the global navigation")
 			}
 		})
 	}
@@ -195,7 +197,7 @@ func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderTemplate(dashboard.html) error = %v", err)
 	}
-	for _, want := range []string{"stats stats-vertical sm:stats-horizontal", "min-h-[44px]"} {
+	for _, want := range []string{"Recent sessions", "New practice", "Your library", "min-h-[44px]"} {
 		if !strings.Contains(dashboardHTML, want) {
 			t.Errorf("rendered dashboard missing %q", want)
 		}
@@ -226,7 +228,7 @@ func TestDashboardPracticeLogIsCompactAndInformative(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderTemplate(dashboard.html) error = %v", err)
 	}
-	for _, want := range []string{"8 messages", "That sounds fun.", "Continue", "Archive", "Archived", "/session/session123/archive", "saved user/persona messages"} {
+	for _, want := range []string{"8 messages", "That sounds fun.", "Continue", "Archive", "Archived", "/session/session123/archive"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered dashboard log missing %q", want)
 		}

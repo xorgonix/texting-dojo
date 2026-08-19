@@ -1,187 +1,91 @@
 {{define "content"}}
-<div class="max-w-6xl mx-auto space-y-8">
-    <div class="overflow-hidden rounded-[2rem] border border-base-300 bg-gradient-to-br from-base-200 via-base-100 to-base-200 shadow-xl">
-        <div class="grid gap-6 p-6 lg:grid-cols-[1.2fr_0.8fr] lg:p-8">
-            <div class="space-y-5">
-                <div class="inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-base-content/60">
-                    Student progress dashboard
-                </div>
+<div class="mx-auto max-w-5xl">
+    <header class="flex flex-col gap-5 border-b border-base-300 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-medium text-base-content/55">Texting with Intention</p>
+            <h1 class="mt-1 text-3xl font-semibold tracking-tight">{{if .ShowArchived}}Archived practice{{else}}Practice{{end}}</h1>
+            <p class="mt-2 max-w-xl text-base-content/65">{{if .ShowArchived}}Archived sessions stay here until you restore or permanently remove them.{{else}}Pick up a conversation, review what happened, or start a new practice.{{end}}</p>
+        </div>
+        {{if .ShowArchived}}
+        <a href="/dashboard" class="btn btn-ghost">Back to practice</a>
+        {{else}}
+        <a href="/session/new" class="btn btn-primary min-h-[44px]">New practice</a>
+        {{end}}
+    </header>
+
+    {{if and (not .ShowArchived) .ActiveSession}}
+    <section class="mt-6 border-l-4 border-primary bg-base-200 px-5 py-4" aria-label="Active practice">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm font-medium">In progress</p>
+                <p class="mt-1 text-lg font-semibold">{{.ActiveSession.ScenarioName}} <span class="font-normal text-base-content/60">with {{.ActiveSession.PersonaName}}</span></p>
+                <p class="mt-1 text-sm text-base-content/60">{{.ActiveSession.MessageCount}} messages so far</p>
+            </div>
+            <a href="/session/{{.ActiveSession.Id}}" class="btn btn-primary">Continue practice</a>
+        </div>
+    </section>
+    {{end}}
+
+    <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <main>
+            <div class="flex items-baseline justify-between gap-3">
                 <div>
-                    <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">How your texting is improving</h1>
-                    <p class="mt-3 max-w-2xl text-base-content/70">
-                        See what’s getting stronger, what still needs practice, and what drill to take on next.
-                    </p>
+                    <h2 class="text-xl font-semibold">{{if .ShowArchived}}Archived sessions{{else}}Recent sessions{{end}}</h2>
+                    <p class="mt-1 text-sm text-base-content/60">{{if .ShowArchived}}Restore anything you want to keep working with.{{else}}Your latest conversations and their feedback.{{end}}</p>
                 </div>
-
-                <div class="flex flex-wrap gap-2">
-                    <span class="badge badge-primary badge-lg">{{.TrendLabel}}</span>
-                    {{if .LatestOutcome}}
-                    <span class="badge badge-outline badge-lg">Latest result: {{if eq .LatestOutcome "success"}}Success{{else if eq .LatestOutcome "partial"}}Partial success{{else if eq .LatestOutcome "needs_work"}}Needs work{{else}}{{.LatestOutcome}}{{end}}</span>
-                    {{end}}
-                </div>
-
-                {{if .LatestObjective}}
-                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
-                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Current focus</div>
-                    <p class="mt-2 text-lg font-medium">{{.LatestObjective}}</p>
-                </div>
+                {{if .ShowArchived}}
+                {{else}}
+                <a href="/dashboard?view=archived" class="link link-hover text-sm">Archived{{if .ArchivedSessions}} ({{.ArchivedSessions}}){{end}}</a>
                 {{end}}
-
-                {{if .LatestCoachSummary}}
-                <div class="rounded-2xl border border-accent/20 bg-accent/10 p-4">
-                    <div class="text-xs uppercase tracking-[0.24em] text-accent">Latest coach note</div>
-                    <p class="mt-2 text-sm leading-6 text-base-content/80">{{.LatestCoachSummary}}</p>
-                    {{if .LatestReplay}}
-                    <p class="mt-3 text-sm text-base-content/70"><span class="font-semibold">Next drill:</span> {{.LatestReplay}}</p>
-                    {{end}}
-                </div>
-                {{end}}
-
-                <div class="flex flex-wrap gap-3">
-                    <a href="/session/new" class="btn btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Start a new practice conversation">New Session</a>
-                    <a href="#scenarios" class="btn btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="Jump to the list of available scenarios">Browse scenarios</a>
-                </div>
             </div>
 
-            <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 border border-base-300 w-full">
-                <div class="stat">
-                    <div class="stat-title tooltip tooltip-bottom" data-tip="Total practice sessions in your recent log">Sessions logged</div>
-                    <div class="stat-value text-3xl">{{.TotalSessions}}</div>
-                    <div class="stat-desc">Recent practice runs in view</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions you have finished with End Session">Completed</div>
-                    <div class="stat-value text-3xl">{{.CompletedSessions}}</div>
-                    <div class="stat-desc">Finished practice sessions</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-title tooltip tooltip-bottom" data-tip="Finished sessions as a percentage of all sessions">Completion rate</div>
-                    <div class="stat-value text-3xl text-success">{{.CompletionRate}}%</div>
-                    <div class="stat-desc">Finished out of total sessions</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions that already have a debrief report">Feedback coverage</div>
-                    <div class="stat-value text-3xl text-info">{{.FeedbackCoverage}}%</div>
-                    <div class="stat-desc">Sessions with a debrief</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-6">
-        <div class="card bg-base-200 shadow-sm">
-            <div class="card-body">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="card-title">{{if .ShowArchived}}Archived practice{{else}}Recent practice log{{end}}</h2>
-                        <p class="text-base-content/60">{{if .ShowArchived}}Restore a session or permanently delete it.{{else}}Open the last few sessions or jump back into the debrief.{{end}}</p>
-                    </div>
-                    {{if .ShowArchived}}
-                    <a href="/dashboard" class="btn btn-sm btn-ghost">Back to recent</a>
-                    {{else}}
-                    <a href="/dashboard?view=archived" class="btn btn-sm btn-ghost tooltip tooltip-left" data-tip="Archived sessions remain recoverable">Archived{{if .ArchivedSessions}} ({{.ArchivedSessions}}){{end}}</a>
-                    {{end}}
-                </div>
-                <div class="mt-4 overflow-hidden rounded-xl border border-base-300 bg-base-100">
-                    {{if .Sessions}}
-                    {{range .Sessions}}
-                    <div class="group grid gap-3 border-b border-base-300 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                        <div class="min-w-0">
-                            <div class="flex min-w-0 items-center gap-2">
-                                <a href="/session/{{.Id}}" class="truncate font-semibold hover:underline">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Untitled practice{{end}}</a>
-                                {{if .HasDebrief}}
-                                <span class="badge badge-xs badge-outline tooltip tooltip-top" data-tip="A saved debrief is available">feedback</span>
-                                {{end}}
-                            </div>
-                            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-base-content/60">
-                                <span>{{.PersonaName}}</span>
-                                <span aria-hidden="true">·</span>
-                                <span class="tooltip tooltip-top" data-tip="{{.MessageCount}} saved user/persona messages in this practice">{{.MessageCount}} messages</span>
-                                <span aria-hidden="true">·</span>
-                                <span class="capitalize">{{.Mode}}</span>
-                                <span class="badge badge-xs {{if eq .Status "active"}}badge-primary{{else}}badge-outline{{end}}">{{.Status}}</span>
-                            </div>
-                            {{if .LastMessage}}
-                            <p class="mt-1 line-clamp-1 text-sm text-base-content/75 tooltip tooltip-top" data-tip="{{.LastMessage}}"><span class="font-medium">{{if eq .LastSpeaker "user"}}You{{else}}{{.PersonaName}}{{end}}:</span> {{.LastMessage}}</p>
-                            {{else}}
-                            <p class="mt-1 text-sm text-base-content/50">No messages yet</p>
-                            {{end}}
+            <div class="mt-4 divide-y divide-base-300 border-y border-base-300">
+                {{if .Sessions}}
+                {{range .Sessions}}
+                <article class="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <a href="/session/{{.Id}}" class="font-semibold hover:underline">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Untitled practice{{end}}</a>
+                            {{if .HasDebrief}}<span class="text-xs text-success">Feedback ready</span>{{end}}
                         </div>
-                        <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                            {{if eq .Status "archived"}}
-                            <button type="button" hx-post="/session/{{.Id}}/restore" hx-confirm="Restore this session to your recent practice log?" hx-disabled-elt="this" class="btn btn-sm btn-ghost">Restore</button>
-                            <button type="button" hx-post="/session/{{.Id}}/delete" hx-confirm="Permanently delete this archived practice, including its messages and debrief? This cannot be undone." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-error">Delete</button>
-                            {{else}}
-                            <a href="/session/{{.Id}}" class="btn btn-sm btn-ghost">{{if eq .Status "active"}}Continue{{else}}Open{{end}}</a>
-                            {{if .HasDebrief}}
-                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline">Debrief</a>
-                            {{end}}
-                            <button type="button" hx-post="/session/{{.Id}}/archive" hx-confirm="Archive this practice? You can restore it later from Archived." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-base-content/60">Archive</button>
-                            {{end}}
-                        </div>
-                    </div>
-                    {{end}}
-                    {{else}}
-                    <div class="p-4 text-sm text-base-content/60">
-                        {{if .ShowArchived}}No archived sessions.{{else}}No sessions yet. <a href="/session/new" class="link link-primary">Start a practice run.</a>{{end}}
-                    </div>
-                    {{end}}
-                </div>
-            </div>
-        </div>
-
-        <div class="card bg-base-200 shadow-sm" id="scenarios">
-            <div class="card-body">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="card-title">Next drills</h2>
-                        <p class="text-base-content/60">Pick the scenario that targets the skill you want to strengthen.</p>
-                    </div>
-                </div>
-                <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {{range .Scenarios}}
-                    <div class="rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-primary/30 transition-colors">
-                        <h3 class="font-semibold">{{.Name}}</h3>
-                        <p class="mt-2 text-sm text-base-content/60">{{.Description}}</p>
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="badge badge-sm">{{.Initiator}}</span>
-                            <span class="badge badge-sm badge-outline">Difficulty {{.Difficulty}}</span>
-                        </div>
-                    </div>
-                    {{end}}
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card bg-base-200 shadow-sm">
-        <div class="card-body">
-            <h2 class="card-title">Improvement snapshot</h2>
-            <p class="text-base-content/60">A quick read on where the recent sessions are landing.</p>
-            <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
-                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Partial wins</div>
-                    <div class="mt-2 text-2xl font-semibold">{{.PartialCount}}</div>
-                    <p class="mt-1 text-sm text-base-content/60">Moments where the conversation stayed alive, but still needs polish.</p>
-                </div>
-                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
-                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Trend</div>
-                    <div class="mt-2 text-2xl font-semibold">{{.TrendLabel}}</div>
-                    <p class="mt-1 text-sm text-base-content/60">A plain-English read on the recent practice pattern.</p>
-                </div>
-                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
-                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Latest result</div>
-                    <div class="mt-2 text-2xl font-semibold">
-                        {{if .LatestOutcome}}
-                            {{if eq .LatestOutcome "success"}}Success{{else if eq .LatestOutcome "partial"}}Partial success{{else if eq .LatestOutcome "needs_work"}}Needs work{{else}}{{.LatestOutcome}}{{end}}
+                        <p class="mt-1 text-sm text-base-content/60">{{.PersonaName}} · {{.MessageCount}} messages · {{.Mode}}</p>
+                        {{if .LastMessage}}
+                        <p class="mt-2 truncate text-sm text-base-content/75" title="{{.LastMessage}}"><span class="font-medium">{{if eq .LastSpeaker "user"}}You{{else}}{{.PersonaName}}{{end}}:</span> {{.LastMessage}}</p>
                         {{else}}
-                            No debrief yet
+                        <p class="mt-2 text-sm text-base-content/50">No messages yet</p>
                         {{end}}
                     </div>
-                    <p class="mt-1 text-sm text-base-content/60">The newest completed session result in the log.</p>
+                    <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                        {{if eq .Status "archived"}}
+                        <button type="button" hx-post="/session/{{.Id}}/restore" hx-confirm="Restore this session to your recent practice?" hx-disabled-elt="this" class="btn btn-sm btn-ghost">Restore</button>
+                        <button type="button" hx-post="/session/{{.Id}}/delete" hx-confirm="Permanently delete this archived practice, including its messages and debrief? This cannot be undone." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-error">Delete</button>
+                        {{else}}
+                        <a href="/session/{{.Id}}" class="btn btn-sm btn-ghost">{{if eq .Status "active"}}Continue{{else}}Open{{end}}</a>
+                        {{if .HasDebrief}}<a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline">Review</a>{{end}}
+                        <button type="button" hx-post="/session/{{.Id}}/archive" hx-confirm="Archive this practice? You can restore it later." hx-disabled-elt="this" class="btn btn-sm btn-ghost text-base-content/55">Archive</button>
+                        {{end}}
+                    </div>
+                </article>
+                {{end}}
+                {{else}}
+                <div class="py-10 text-center text-sm text-base-content/60">
+                    {{if .ShowArchived}}Nothing is archived.{{else}}No practice yet. <a href="/session/new" class="link link-primary">Start your first conversation.</a>{{end}}
                 </div>
+                {{end}}
             </div>
-        </div>
+        </main>
+
+        {{if not .ShowArchived}}
+        <aside class="border-t border-base-300 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-base-content/55">Your library</h2>
+            <nav class="mt-3 flex flex-col items-start gap-1" aria-label="Practice library">
+                <a href="/people" class="btn btn-ghost btn-sm justify-start">People</a>
+                <a href="/reviews" class="btn btn-ghost btn-sm justify-start">Reviews</a>
+                <a href="/session/new" class="btn btn-ghost btn-sm justify-start">All drills</a>
+            </nav>
+            <p class="mt-5 text-xs leading-5 text-base-content/50">People groups every persona you have practised with. Reviews keeps your debrief history in one place.</p>
+        </aside>
+        {{end}}
     </div>
 </div>
 {{end}}

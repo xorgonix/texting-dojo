@@ -9,11 +9,15 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 	if showArchived {
 		filter = "user = {:userId} && status = 'archived'"
 	}
+	limit := 6
+	if showArchived {
+		limit = 500
+	}
 	records, err := app.FindRecordsByFilter(
 		"sessions",
 		filter,
 		"-started_at",
-		10, 0,
+		limit, 0,
 		map[string]any{"userId": user.Id},
 	)
 	if err != nil {
@@ -40,6 +44,7 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 	var latestOutcome string
 	var latestCoachSummary string
 	var latestReplay string
+	var activeSession *SessionSummaryView
 	for _, r := range records {
 		status := r.GetString("status")
 		switch status {
@@ -129,7 +134,7 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 			hasDebrief = true
 			debriefOutcome = debriefRecords[0].GetString("overall_result")
 		}
-		sessions = append(sessions, SessionSummaryView{
+		summary := SessionSummaryView{
 			Id:             r.Id,
 			Status:         status,
 			Mode:           r.GetString("mode"),
@@ -140,29 +145,12 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 			LastSpeaker:    lastSpeaker,
 			HasDebrief:     hasDebrief,
 			DebriefOutcome: debriefOutcome,
-		})
-	}
-
-	scenarioRecords, err := app.FindRecordsByFilter(
-		"scenarios",
-		"status = 'active'",
-		"difficulty",
-		20, 0,
-		nil,
-	)
-	if err != nil {
-		app.Logger().Error("dashboard: failed to load active scenarios", "userId", user.Id, "error", err)
-	}
-
-	var scenarios []ScenarioView
-	for _, r := range scenarioRecords {
-		scenarios = append(scenarios, ScenarioView{
-			Id:          r.Id,
-			Name:        r.GetString("name"),
-			Description: r.GetString("description"),
-			Initiator:   r.GetString("initiator"),
-			Difficulty:  r.GetFloat("difficulty"),
-		})
+		}
+		if status == "active" && activeSession == nil {
+			activeCopy := summary
+			activeSession = &activeCopy
+		}
+		sessions = append(sessions, summary)
 	}
 
 	trendLabel := "Keep practicing"
@@ -189,7 +177,7 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 		Sessions:           sessions,
 		ShowArchived:       showArchived,
 		ArchivedSessions:   len(archivedRecords),
-		Scenarios:          scenarios,
+		ActiveSession:      activeSession,
 		TotalSessions:      len(records),
 		CompletedSessions:  completedSessions,
 		ActiveSessions:     activeSessions,

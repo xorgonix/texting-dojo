@@ -8,7 +8,9 @@
     </div>
     <div class="navbar-end w-full justify-end gap-2 sm:w-auto">
         {{if .User}}
-        <a href="/dashboard" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Dashboard</a>
+        <a href="/dashboard" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Practice</a>
+        <a href="/people" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">People</a>
+        <a href="/reviews" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Reviews</a>
         <a href="/help" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
         <details class="dropdown dropdown-end">
             <summary class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Account menu">Account</summary>
@@ -17,7 +19,7 @@
                 <li><a href="/logout">Log out</a></li>
             </ul>
         </details>
-        <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">New Session</a>
+        <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">New practice</a>
         {{else}}
         <a href="/help" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
         <a href="/login" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Login</a>
