@@ -52,11 +52,11 @@
         {{else}}
         <div class="chat {{if eq $message.Speaker "user"}}chat-end{{else}}chat-start{{end}}">
             <div class="chat-header text-sm text-base-content/60 mb-1">
-                {{if eq $message.Speaker "user"}}You{{else}}{{$.Session.PersonaName}}{{end}}
+                {{if eq $message.Speaker "user"}}You{{else if eq $message.Speaker "coach"}}Coach Tip{{else}}{{$.Session.PersonaName}}{{end}}
                 {{if eq $message.Speaker "coach"}}<span class="badge badge-xs badge-info ml-1">coach</span>{{end}}
                 {{if eq $message.Speaker "system"}}<span class="badge badge-xs badge-ghost ml-1">system</span>{{end}}
             </div>
-            <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-info{{else if eq $message.Speaker "system"}}chat-bubble-ghost{{end}}">
+            <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-secondary{{else if eq $message.Speaker "system"}}chat-bubble-ghost{{end}}">
                 {{$message.Content}}
             </div>
         </div>
@@ -76,7 +76,7 @@
         <div id="chat-error" class="mb-2" aria-live="polite"></div>
         {{if eq .Session.Status "active"}}
         {{if eq .Session.Mode "training"}}
-        <button type="button" hx-post="/session/{{.Session.Id}}/hint" hx-target="#messages" hx-swap="beforeend" hx-indicator="#hint-spinner" class="btn btn-xs btn-outline btn-info gap-1 mb-2"><span id="hint-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask Coach</button>
+        <button type="button" hx-post="/session/{{.Session.Id}}/hint" hx-target="#messages" hx-swap="beforeend" hx-indicator="#hint-spinner" aria-label="Ask coach for a visible tip" class="btn btn-xs btn-outline btn-info gap-1 mb-2"><span id="hint-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask Coach</button>
         {{end}}
         <form hx-post="/session/{{.Session.Id}}/message"
               hx-target="#messages"
@@ -149,7 +149,7 @@ function chatSession() {
                     }
                     this.scrollToBottom();
                 }
-                if (path.includes('/poll')) {
+                if (path.includes('/poll') || path.includes('/hint')) {
                     this.scrollToBottom();
                 }
             });

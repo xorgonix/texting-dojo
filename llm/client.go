@@ -35,8 +35,10 @@ type ChatRequest struct {
 type ChatResponse struct {
 	Choices []struct {
 		Message struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
+			Role             string `json:"role"`
+			Content          string `json:"content"`
+			ReasoningContent string `json:"reasoning_content"`
+			Reasoning        string `json:"reasoning"`
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -135,10 +137,17 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 		return nil, fmt.Errorf("unmarshal response: %w", err)
 	}
 	finishReason := ""
+	contentPreview := ""
+	reasoningPreview := ""
 	if len(chatResp.Choices) > 0 {
 		finishReason = chatResp.Choices[0].FinishReason
+		contentPreview = responsePreview(chatResp.Choices[0].Message.Content, 1000)
+		reasoningPreview = responsePreview(chatResp.Choices[0].Message.ReasoningContent, 1000)
+		if reasoningPreview == "" {
+			reasoningPreview = responsePreview(chatResp.Choices[0].Message.Reasoning, 1000)
+		}
 	}
-	debuglog.Printf("llm: chat response parsed model=%s choices=%d prompt_tokens=%d completion_tokens=%d finish_reason=%q", c.Model, len(chatResp.Choices), chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens, finishReason)
+	debuglog.Printf("llm: chat response parsed model=%s choices=%d prompt_tokens=%d completion_tokens=%d finish_reason=%q content=%q reasoning=%q", c.Model, len(chatResp.Choices), chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens, finishReason, contentPreview, reasoningPreview)
 
 	return &chatResp, nil
 }
