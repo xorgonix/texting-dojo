@@ -84,6 +84,6 @@ func reviewsPageHandler(app core.App) func(e *core.RequestEvent) error {
 			}
 			reviews = append(reviews, ReviewListItem{SessionId: session.Id, ScenarioName: scenarioName, PersonaName: personaName, Outcome: debriefs[0].GetString("overall_result"), CreatedAt: debriefs[0].GetString("created")})
 		}
-		return RenderPage(e, "reviews.html", &ReviewsPageView{Title: "Reviews", Content: "reviews", User: user, Reviews: reviews})
+		return RenderPage(e, "reviews.html", &ReviewsPageView{Title: "Debriefs", Content: "reviews", User: user, Reviews: reviews})
 	}
 }

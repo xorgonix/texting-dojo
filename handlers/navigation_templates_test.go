@@ -152,7 +152,7 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 	for _, want := range []string{
 		"h-[calc(100dvh-4rem)] flex flex-col", "px-3 py-4 space-y-3",
 		"Scenario Objective &amp; Hints", "setTimeout(() => showMessage = true, 1400)",
-		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask Coach", "hx-target=\"#messages\"", "hx-swap=\"beforeend\"",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask coach", "Question for your coach", "hx-post=\"/session/session123/coach\"", "hx-target=\"#messages\"", "hx-swap=\"beforeend\"",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered mobile chat missing %q", want)
@@ -189,7 +189,7 @@ func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
 			t.Errorf("rendered debrief missing transcript content %q", want)
 		}
 	}
-	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "hx-disabled-elt=\"this\"") || !strings.Contains(debriefHTML, "Replay This Drill") {
+	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "hx-disabled-elt=\"this\"") || !strings.Contains(debriefHTML, "Replay this practice") {
 		t.Error("rendered debrief missing replay action")
 	}
 

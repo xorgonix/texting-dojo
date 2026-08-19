@@ -3,8 +3,8 @@
     <header class="flex flex-col gap-4 border-b border-base-300 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-sm font-medium text-base-content/55">Your library</p>
-            <h1 class="mt-1 text-3xl font-semibold tracking-tight">Reviews</h1>
-            <p class="mt-2 text-base-content/65">Saved debriefs from sessions you have completed or reviewed.</p>
+            <h1 class="mt-1 text-3xl font-semibold tracking-tight">Debriefs</h1>
+            <p class="mt-2 text-base-content/65">Saved coaching feedback from sessions you have completed or debriefed.</p>
         </div>
         <a href="/dashboard" class="btn btn-ghost">Back to practice</a>
     </header>
@@ -20,13 +20,16 @@
                 </div>
                 <p class="mt-1 text-sm text-base-content/60">{{if eq .Outcome "success"}}Success{{else if eq .Outcome "partial"}}Partial success{{else if eq .Outcome "needs_work"}}Needs work{{else}}{{.Outcome}}{{end}}</p>
             </div>
-            <a href="/session/{{.SessionId}}/debrief" class="btn btn-sm btn-outline">Open review</a>
+            <div class="flex gap-2">
+                <a href="/session/{{.SessionId}}/debrief" class="btn btn-sm btn-outline">Open debrief</a>
+                <button type="button" hx-post="/session/{{.SessionId}}/replay" hx-disabled-elt="this" class="btn btn-sm btn-ghost">Replay</button>
+            </div>
         </article>
         {{end}}
     </div>
     {{else}}
     <div class="py-16 text-center">
-        <h2 class="text-xl font-semibold">No reviews yet</h2>
+        <h2 class="text-xl font-semibold">No debriefs yet</h2>
         <p class="mt-2 text-base-content/60">Finish a practice or generate a debrief to save feedback here.</p>
         <a href="/dashboard" class="btn btn-primary mt-5">Go to practice</a>
     </div>

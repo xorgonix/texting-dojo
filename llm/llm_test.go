@@ -70,3 +70,18 @@ func TestBuildCoachHintPrompt(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildCoachQuestionPrompt(t *testing.T) {
+	prompt := BuildCoachQuestionPrompt(
+		"Am I coming on too strong?",
+		[]ConversationMessage{{Role: "user", Content: "hey"}, {Role: "persona", Content: "hi"}},
+		PersonaState{Warmth: 4, Irritation: 6},
+		"Recover from a dry response",
+		"Keep the conversation moving",
+	)
+	for _, want := range []string{"Am I coming on too strong?", "Answer the user's question directly", "Recover from a dry response", "persona: hi"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("coach question prompt missing %q", want)
+		}
+	}
+}

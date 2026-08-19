@@ -76,10 +76,20 @@
     <!-- Input Area -->
     <div class="bg-base-200 rounded-b-lg p-4 border-t border-base-300">
         <div id="chat-error" class="mb-2" aria-live="polite"></div>
-        {{if eq .Session.Status "active"}}
-        {{if eq .Session.Mode "training"}}
-        <button type="button" hx-post="/session/{{.Session.Id}}/hint" hx-target="#messages" hx-swap="beforeend" hx-indicator="#hint-spinner" aria-label="Ask coach for a visible tip" class="btn btn-xs btn-outline btn-info gap-1 mb-2"><span id="hint-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask Coach</button>
-        {{end}}
+        {{if eq .Session.Status "active"}}        <section class="mb-3 border border-base-300 bg-base-100 p-3" aria-label="Coach">
+            <div class="flex items-baseline justify-between gap-3">
+                <div>
+                    <h2 class="font-semibold">Coach</h2>
+                    <p class="text-sm text-base-content/60">Ask about the conversation before you send your next text.</p>
+                </div>
+                {{if eq .Session.Mode "training"}}<span class="text-xs text-info">Training notes on</span>{{end}}
+            </div>
+            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#coach-answer" hx-swap="innerHTML" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-3 flex gap-2">
+                <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="e.g. Is this too much?" class="input input-bordered input-sm flex-1" required />
+                <button type="submit" class="btn btn-sm btn-info gap-1"><span id="coach-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask coach</button>
+            </form>
+            <div id="coach-answer" aria-live="polite"></div>
+        </section>
         <form hx-post="/session/{{.Session.Id}}/message"
               hx-target="#messages"
               hx-swap="beforeend"
