@@ -63,6 +63,7 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.POST("/session/new", createSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}", chatPageHandler(e.App))
 		e.Router.POST("/session/{id}/message", sendMessageHandler(e.App, engine))
+		e.Router.POST("/session/{id}/hint", getCoachHintHandler(e.App, engine))
 		e.Router.POST("/session/{id}/end", endSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}/poll", pollMessagesHandler(e.App))
 		e.Router.GET("/session/{id}/debrief", debriefPageHandler(e.App))

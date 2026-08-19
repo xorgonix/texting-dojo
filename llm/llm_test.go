@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -53,5 +54,19 @@ func TestBuildMemoryUpdatePrompt(t *testing.T) {
 	history := []ConversationMessage{{Role: "user", Content: "I love hiking"}, {Role: "persona", Content: "That's cool!"}}
 	if prompt := BuildMemoryUpdatePrompt(history, PersonaState{Engagement: 8, Trust: 7}, 2); prompt == "" {
 		t.Fatal("BuildMemoryUpdatePrompt returned empty string")
+	}
+}
+
+func TestBuildCoachHintPrompt(t *testing.T) {
+	prompt := BuildCoachHintPrompt(
+		[]ConversationMessage{{Role: "user", Content: "hey"}, {Role: "persona", Content: "hi"}},
+		PersonaState{Warmth: 4, Irritation: 6},
+		"Recover from a dry response",
+		"Keep the conversation moving",
+	)
+	for _, want := range []string{"tactical 1-2 sentence recommendation", "Recover from a dry response", "Warmth: 4/10", "persona: hi"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("coach hint prompt missing %q", want)
+		}
 	}
 }

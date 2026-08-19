@@ -141,7 +141,7 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 	html, err := renderTemplate("chat.html", &ChatPageView{
 		Title:    "Chat",
 		Content:  "chat",
-		Session:  SessionView{Id: "session123", Status: "active", Initiator: "persona", PersonaName: "Zoe", Objective: "Practice a natural opening."},
+		Session:  SessionView{Id: "session123", Status: "active", Mode: "training", Initiator: "persona", PersonaName: "Zoe", Objective: "Practice a natural opening."},
 		Messages: []MessageView{{Speaker: "persona", Content: "Hey there."}},
 	})
 	if err != nil {
@@ -150,7 +150,7 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 	for _, want := range []string{
 		"h-[calc(100dvh-4rem)] flex flex-col", "px-3 py-4 space-y-3",
 		"Scenario Objective &amp; Hints", "setTimeout(() => showMessage = true, 1400)",
-		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask Coach", "coach-hint-container",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered mobile chat missing %q", want)

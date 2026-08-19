@@ -75,6 +75,10 @@
     <div class="bg-base-200 rounded-b-lg p-4 border-t border-base-300">
         <div id="chat-error" class="mb-2" aria-live="polite"></div>
         {{if eq .Session.Status "active"}}
+        {{if eq .Session.Mode "training"}}
+        <div id="coach-hint-container" aria-live="polite"></div>
+        <button type="button" hx-post="/session/{{.Session.Id}}/hint" hx-target="#coach-hint-container" hx-indicator="#hint-spinner" class="btn btn-xs btn-outline btn-info gap-1 mb-2"><span id="hint-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>Ask Coach</button>
+        {{end}}
         <form hx-post="/session/{{.Session.Id}}/message"
               hx-target="#messages"
               hx-swap="beforeend"

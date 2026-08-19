@@ -1,6 +1,11 @@
 package handlers
 
-import "testing"
+import (
+	"testing"
+
+	"texting-dojo/flows"
+	"texting-dojo/llm"
+)
 
 func TestShouldGeneratePersonaOpening(t *testing.T) {
 	tests := []struct {
@@ -15,6 +20,23 @@ func TestShouldGeneratePersonaOpening(t *testing.T) {
 	for _, test := range tests {
 		if got := shouldGeneratePersonaOpening(test.initiator); got != test.want {
 			t.Errorf("shouldGeneratePersonaOpening(%q) = %t, want %t", test.initiator, got, test.want)
+		}
+	}
+}
+
+func TestTrainingCoachFeedback(t *testing.T) {
+	tests := []struct {
+		name   string
+		result *flows.TurnResult
+		want   bool
+	}{
+		{name: "high irritation", result: &flows.TurnResult{PersonaState: llm.PersonaState{Irritation: 6}}, want: true},
+		{name: "warmth drops by two", result: &flows.TurnResult{WarmthDelta: -2}, want: true},
+		{name: "healthy turn", result: &flows.TurnResult{PersonaState: llm.PersonaState{Irritation: 3}, WarmthDelta: -1}, want: false},
+	}
+	for _, test := range tests {
+		if got := trainingCoachFeedback(test.result) != ""; got != test.want {
+			t.Errorf("%s: coach feedback present = %t, want %t", test.name, got, test.want)
 		}
 	}
 }

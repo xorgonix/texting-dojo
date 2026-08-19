@@ -24,6 +24,9 @@ type TurnResult struct {
 	PersonaMessageRecordID string
 	PersonaMessageSequence int
 	ScheduledMessageID     string
+	PreviousPersonaState   llm.PersonaState
+	PersonaState           llm.PersonaState
+	WarmthDelta            float64
 }
 
 func TextingTurn(app core.App, engine *llm.PersonaEngine, sessionId, userId, content string) (*TurnResult, error) {
@@ -93,6 +96,13 @@ func turnResultFromShared(shared pf.Shared) *TurnResult {
 		result.PersonaMessageKind = state.PersonaMessageKind
 		if state.Context.Persona != nil {
 			result.PersonaName = state.Context.Persona.GetString("name")
+		}
+	}
+	if analysis, ok := shared["analysis_result"].(nodes.AnalysisResult); ok {
+		result.PersonaState = analysis.NewState
+		if state, ok := shared["turn_state"].(nodes.TurnState); ok {
+			result.PreviousPersonaState = state.Context.CurrentState
+			result.WarmthDelta = analysis.NewState.Warmth - state.Context.CurrentState.Warmth
 		}
 	}
 	if userRecord, ok := shared["user_message_record"].(*core.Record); ok && userRecord != nil {

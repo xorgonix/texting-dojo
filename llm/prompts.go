@@ -184,3 +184,18 @@ func BuildMemoryUpdatePrompt(history []ConversationMessage, finalState PersonaSt
 
 	return b.String()
 }
+
+func BuildCoachHintPrompt(history []ConversationMessage, state PersonaState, scenarioName, objective string) string {
+	var b strings.Builder
+	b.WriteString("Give a tactical 1-2 sentence recommendation for the user's next text message. Be specific, kind, and concise. Do not write the full reply for them.\n\n")
+	b.WriteString("## Scenario\n\n")
+	b.WriteString("Situation: " + scenarioName + "\n")
+	b.WriteString("Goal: " + objective + "\n\n")
+	b.WriteString("## Current Persona Feelings\n\n")
+	b.WriteString(fmt.Sprintf("Engagement: %.0f/10, Trust: %.0f/10, Warmth: %.0f/10, Irritation: %.0f/10, Resistance: %.0f/10\n\n", state.Engagement, state.Trust, state.Warmth, state.Irritation, state.Resistance))
+	b.WriteString("## Conversation\n\n")
+	for _, msg := range history {
+		b.WriteString(fmt.Sprintf("%s: %s\n", msg.Role, msg.Content))
+	}
+	return b.String()
+}
