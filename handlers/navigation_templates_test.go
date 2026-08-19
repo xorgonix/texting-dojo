@@ -157,3 +157,37 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 		}
 	}
 }
+
+func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(".."); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(workingDirectory)
+
+	if err := InitTemplates(); err != nil {
+		t.Fatalf("InitTemplates() error = %v", err)
+	}
+	debriefHTML, err := renderTemplate("debrief.html", &DebriefPageView{
+		Title: "Debrief", Content: "debrief", Session: SessionView{Id: "session123"},
+	})
+	if err != nil {
+		t.Fatalf("renderTemplate(debrief.html) error = %v", err)
+	}
+	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "Replay This Drill") {
+		t.Error("rendered debrief missing replay action")
+	}
+
+	dashboardHTML, err := renderTemplate("dashboard.html", &DashboardPageView{Title: "Dashboard", Content: "dashboard"})
+	if err != nil {
+		t.Fatalf("renderTemplate(dashboard.html) error = %v", err)
+	}
+	for _, want := range []string{"stats stats-vertical sm:stats-horizontal", "min-h-[44px]"} {
+		if !strings.Contains(dashboardHTML, want) {
+			t.Errorf("rendered dashboard missing %q", want)
+		}
+	}
+}

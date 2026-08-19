@@ -38,28 +38,28 @@
                 {{end}}
 
                 <div class="flex flex-wrap gap-3">
-                    <a href="/session/new" class="btn btn-primary tooltip tooltip-bottom" data-tip="Start a new practice conversation">New Session</a>
-                    <a href="#scenarios" class="btn btn-outline tooltip tooltip-bottom" data-tip="Jump to the list of available scenarios">Browse scenarios</a>
+                    <a href="/session/new" class="btn btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Start a new practice conversation">New Session</a>
+                    <a href="#scenarios" class="btn btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="Jump to the list of available scenarios">Browse scenarios</a>
                 </div>
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                <div class="stat rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-300">
+            <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 border border-base-300 w-full">
+                <div class="stat">
                     <div class="stat-title tooltip tooltip-bottom" data-tip="Total practice sessions in your recent log">Sessions logged</div>
                     <div class="stat-value text-3xl">{{.TotalSessions}}</div>
                     <div class="stat-desc">Recent practice runs in view</div>
                 </div>
-                <div class="stat rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-300">
+                <div class="stat">
                     <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions you have finished with End Session">Completed</div>
                     <div class="stat-value text-3xl">{{.CompletedSessions}}</div>
                     <div class="stat-desc">Finished practice sessions</div>
                 </div>
-                <div class="stat rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-300">
+                <div class="stat">
                     <div class="stat-title tooltip tooltip-bottom" data-tip="Finished sessions as a percentage of all sessions">Completion rate</div>
                     <div class="stat-value text-3xl text-success">{{.CompletionRate}}%</div>
                     <div class="stat-desc">Finished out of total sessions</div>
                 </div>
-                <div class="stat rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-300">
+                <div class="stat">
                     <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions that already have a debrief report">Feedback coverage</div>
                     <div class="stat-value text-3xl text-info">{{.FeedbackCoverage}}%</div>
                     <div class="stat-desc">Sessions with a debrief</div>
@@ -95,9 +95,9 @@
                             </div>
                         </div>
                         <div class="mt-3 flex gap-2">
-                            <a href="/session/{{.Id}}" class="btn btn-sm btn-primary tooltip tooltip-bottom" data-tip="Resume this conversation">Open chat</a>
+                            <a href="/session/{{.Id}}" class="btn btn-sm btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Resume this conversation">Open chat</a>
                             {{if eq .Status "completed"}}
-                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline tooltip tooltip-bottom" data-tip="View coaching feedback">Read feedback</a>
+                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="View coaching feedback">Read feedback</a>
                             {{end}}
                         </div>
                     </div>

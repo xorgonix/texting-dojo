@@ -90,9 +90,10 @@
     </div>
     {{end}}
 
-    <div class="mt-8 flex gap-4 justify-center">
-        <a href="/session/{{.Session.Id}}" class="btn btn-outline">Back to Chat</a>
-        <a href="/dashboard" class="btn btn-primary">Dashboard</a>
+    <div class="mt-8 flex flex-wrap gap-3 justify-center">
+        <button hx-post="/session/{{.Session.Id}}/replay" class="btn btn-primary btn-sm sm:btn-md gap-2">Replay This Drill</button>
+        <a href="/session/{{.Session.Id}}" class="btn btn-outline btn-sm sm:btn-md">Back to Chat</a>
+        <a href="/dashboard" class="btn btn-outline btn-sm sm:btn-md">Dashboard</a>
     </div>
 </div>
 {{end}}

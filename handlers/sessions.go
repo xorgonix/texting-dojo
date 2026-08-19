@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -282,85 +281,11 @@ func createSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.
 			mode = "simulation"
 		}
 
-		scenario, err := app.FindRecordById("scenarios", scenarioId)
+		session, err := createPracticeSession(app, engine, user.Id, scenarioId, personaId, mode)
 		if err != nil {
-			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Invalid scenario</div>")
+			app.Logger().Error("Failed to create practice session", "error", err, "userId", user.Id)
+			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Could not create this session. Please try again.</div>")
 		}
-
-		persona, err := app.FindRecordById("personas", personaId)
-		if err != nil {
-			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Invalid persona</div>")
-		}
-
-		col, err := app.FindCollectionByNameOrId("sessions")
-		if err != nil {
-			app.Logger().Error("Sessions collection not found", "error", err)
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>System error. Please try again.</div>")
-		}
-		session := core.NewRecord(col)
-		session.Set("user", user.Id)
-		session.Set("scenario", scenarioId)
-		session.Set("persona", personaId)
-		session.Set("mode", mode)
-		session.Set("status", "active")
-		session.Set("objective", scenario.GetString("user_objective"))
-
-		if err := app.Save(session); err != nil {
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to create session</div>")
-		}
-
-		startingState := llm.PersonaState{
-			Engagement:         5,
-			Trust:              5,
-			Comfort:            5,
-			Curiosity:          6,
-			Respect:            6,
-			Resistance:         3,
-			Irritation:         1,
-			Warmth:             5,
-			Playfulness:        5,
-			Pressure:           1,
-			PerceivedNeediness: 1,
-			Momentum:           5,
-		}
-
-		var boundaries []string
-		if boundariesJSON := persona.GetString("boundaries_json"); boundariesJSON != "" {
-			json.Unmarshal([]byte(boundariesJSON), &boundaries)
-		}
-
-		stateJSON := stateToJSON(startingState)
-		session.Set("current_state_json", stateJSON)
-		if err := app.Save(session); err != nil {
-			app.Logger().Error("Failed to save session starting state", "error", err, "sessionId", session.Id)
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to initialize the session. Please try again.</div>")
-		}
-
-		if shouldGeneratePersonaOpening(scenario.GetString("initiator")) {
-			opening, err := engine.GenerateOpening(
-				llm.PersonaConfig{
-					Name:            persona.GetString("name"),
-					PersonalityType: personaPersonalityType(persona.GetString("persona_set")),
-					PublicProfile:   persona.GetString("public_profile_md"),
-					PrivateProfile:  persona.GetString("private_profile_md"),
-					VoiceSample:     persona.GetString("voice_sample_md"),
-					StablePattern:   persona.GetString("stable_pattern_md"),
-					Boundaries:      boundaries,
-					StartingState:   startingState,
-					ResponsePolicy:  persona.GetString("response_policy_md"),
-				},
-				scenario.GetString("description"),
-				scenario.GetString("starting_context_md"),
-			)
-			if err != nil {
-				app.Logger().Error("Failed to generate opening message", "error", err, "sessionId", session.Id)
-			} else if opening == "" {
-				app.Logger().Error("LLM returned an empty opening message", "sessionId", session.Id)
-			} else if _, saveErr := nodes.SaveMessage(app, session.Id, "persona", "persona_opener", opening); saveErr != nil {
-				app.Logger().Error("Failed to save opening message", "error", saveErr, "sessionId", session.Id)
-			}
-		}
-
 		e.Response.Header().Set("HX-Redirect", "/session/"+session.Id)
 		return e.String(http.StatusOK, "")
 	}
@@ -669,4 +594,74 @@ func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Req
 
 func shouldGeneratePersonaOpening(initiator string) bool {
 	return initiator == "persona"
+}
+
+func createPracticeSession(app core.App, engine *llm.PersonaEngine, userID, scenarioID, personaID, mode string) (*core.Record, error) {
+	if mode != "simulation" && mode != "training" {
+		mode = "simulation"
+	}
+	scenario, err := app.FindRecordById("scenarios", scenarioID)
+	if err != nil {
+		return nil, fmt.Errorf("load scenario: %w", err)
+	}
+	persona, err := app.FindRecordById("personas", personaID)
+	if err != nil {
+		return nil, fmt.Errorf("load persona: %w", err)
+	}
+	collection, err := app.FindCollectionByNameOrId("sessions")
+	if err != nil {
+		return nil, fmt.Errorf("load sessions collection: %w", err)
+	}
+
+	startingState := llm.PersonaState{Engagement: 5, Trust: 5, Comfort: 5, Curiosity: 6, Respect: 6, Resistance: 3, Irritation: 1, Warmth: 5, Playfulness: 5, Pressure: 1, PerceivedNeediness: 1, Momentum: 5}
+	var opening string
+	if shouldGeneratePersonaOpening(scenario.GetString("initiator")) {
+		if engine == nil {
+			return nil, fmt.Errorf("persona engine is not configured")
+		}
+		opening, err = engine.GenerateOpening(
+			nodes.BuildPersonaConfig(persona, startingState),
+			scenario.GetString("description"),
+			scenario.GetString("starting_context_md"),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("generate persona opening: %w", err)
+		}
+	}
+
+	session := core.NewRecord(collection)
+	session.Set("user", userID)
+	session.Set("scenario", scenarioID)
+	session.Set("persona", personaID)
+	session.Set("mode", mode)
+	session.Set("status", "active")
+	session.Set("objective", scenario.GetString("user_objective"))
+	session.Set("current_state_json", stateToJSON(startingState))
+	if err := app.Save(session); err != nil {
+		return nil, fmt.Errorf("save session: %w", err)
+	}
+	if opening != "" {
+		if _, err := nodes.SaveMessage(app, session.Id, "persona", "persona_opener", opening); err != nil {
+			return nil, fmt.Errorf("save persona opening: %w", err)
+		}
+	}
+	return session, nil
+}
+func replaySessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		user := GetAuthRecord(e, app)
+		if user == nil {
+			return e.HTML(http.StatusUnauthorized, "<div class='alert alert-error'>Please log in</div>")
+		}
+		session, err := loadOwnedSession(app, e.Request.PathValue("id"), user.Id)
+		if err != nil {
+			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
+		}
+		replay, err := createPracticeSession(app, engine, user.Id, session.GetString("scenario"), session.GetString("persona"), session.GetString("mode"))
+		if err != nil {
+			app.Logger().Error("Failed to replay session", "error", err, "sessionId", session.Id, "userId", user.Id)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Could not start the replay. Please try again.</div>")
+		}
+		return redirectOrHXRedirect(e, "/session/"+replay.Id)
+	}
 }
