@@ -34,6 +34,13 @@
         body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
         h1, h2, h3, .brand-font { font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, sans-serif; }
         [x-cloak] { display: none !important; }
+        /* Keep the primary navigation deterministic even if utility CSS loads late. */
+        .mobile-nav-trigger { display: inline-flex !important; }
+        .desktop-nav { display: none !important; }
+        @media (min-width: 768px) {
+            .mobile-nav-trigger { display: none !important; }
+            .desktop-nav { display: flex !important; }
+        }
     </style>
 </head>
 <body class="min-h-screen touch-manipulation bg-base-100 text-base-content">

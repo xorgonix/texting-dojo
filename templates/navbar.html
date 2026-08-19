@@ -7,7 +7,7 @@
         </a>
 
         {{if .User}}
-        <div class="hidden items-center gap-1 md:flex">
+        <div class="desktop-nav hidden items-center gap-1 md:flex">
             <a href="/dashboard" class="btn btn-ghost btn-sm">Practice</a>
             <a href="/people" class="btn btn-ghost btn-sm">People</a>
             <a href="/debriefs" class="btn btn-ghost btn-sm">Debriefs</a>
@@ -21,16 +21,16 @@
             </details>
             <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm">New practice</a>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm md:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
+        <button type="button" class="mobile-nav-trigger btn btn-ghost btn-sm md:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
             <i data-lucide="menu" class="size-5"></i>
         </button>
         {{else}}
-        <div class="hidden items-center gap-1 sm:flex">
+        <div class="desktop-nav hidden items-center gap-1 sm:flex">
             <a href="/help" class="btn btn-ghost btn-sm">Help</a>
             <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
             <a href="/register" class="btn btn-primary btn-sm">Create account</a>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm sm:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
+        <button type="button" class="mobile-nav-trigger btn btn-ghost btn-sm sm:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
             <i data-lucide="menu" class="size-5"></i>
         </button>
         {{end}}

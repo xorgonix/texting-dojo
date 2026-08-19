@@ -39,6 +39,11 @@ func TestNavigationTemplatesRender(t *testing.T) {
 			if !strings.Contains(html, "Primary navigation") {
 				t.Fatalf("rendered page does not include the global navigation")
 			}
+			for _, want := range []string{"mobile-nav-trigger", "desktop-nav", "id=\"mobile-nav\"", "data-lucide=\"menu\""} {
+				if !strings.Contains(html, want) {
+					t.Errorf("rendered page missing responsive navigation marker %q", want)
+				}
+			}
 		})
 	}
 }
