@@ -11,7 +11,7 @@
                 <a href="/dashboard" class="btn btn-ghost btn-sm" aria-label="Back to practice" title="Back to practice"><i data-lucide="arrow-left" class="size-4"></i></a>
                 <a href="/session/{{.Session.Id}}/debrief" class="btn btn-ghost btn-sm" aria-label="Open debrief" title="Open debrief"><i data-lucide="clipboard-check" class="size-4"></i></a>
                 <button hx-post="/session/{{.Session.Id}}/end" hx-target="#chat-error" hx-swap="innerHTML" hx-indicator="#end-spinner" hx-disabled-elt="this" @click="ending = true" class="btn btn-sm btn-outline gap-1">
-                    <span id="end-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span x-show="!ending" class="hidden sm:inline">End</span><span x-show="ending" x-cloak class="hidden sm:inline">Generating…</span><i data-lucide="flag" class="size-4 sm:hidden"></i>
+                    <span id="end-spinner" x-show="ending" x-cloak class="loading loading-spinner loading-xs animate-spin"></span><span x-show="!ending" class="hidden sm:inline">End</span><span x-show="ending" x-cloak class="hidden sm:inline">Generating…</span><i data-lucide="flag" class="size-4 sm:hidden"></i>
                 </button>
             </div>
         </div>
@@ -49,9 +49,9 @@
         {{if eq .Session.Status "active"}}
         <details class="mb-3 rounded-lg bg-base-200 px-3 py-2" open>
             <summary class="cursor-pointer text-sm font-medium">Ask the coach</summary>
-            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#typing-anchor" hx-swap="beforebegin" hx-indicator="#coach-spinner" hx-disabled-elt="find button" class="mt-2 flex gap-2">
+            <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#typing-anchor" hx-swap="beforebegin" hx-indicator="#coach-spinner" hx-disabled-elt="find button" @submit="if ($el.reportValidity()) coachBusy = true" class="mt-2 flex gap-2">
                 <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="Is this too much?" class="input input-bordered input-sm min-w-0 flex-1" required />
-                <button type="submit" class="btn btn-sm btn-secondary gap-1"><span id="coach-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="hidden sm:inline">Ask</span><i data-lucide="sparkles" class="size-4"></i></button>
+                <button type="submit" class="btn btn-sm btn-secondary gap-1"><span id="coach-spinner" x-show="coachBusy" x-cloak class="loading loading-spinner loading-xs animate-spin"></span><span x-show="!coachBusy" class="hidden sm:inline">Ask</span><span x-show="coachBusy" x-cloak class="hidden sm:inline">Thinking…</span><i x-show="!coachBusy" data-lucide="sparkles" class="size-4"></i></button>
             </form>
 
         </details>
@@ -79,7 +79,7 @@ document.body.addEventListener('personaMessageSaved', function (event) {
 
 function chatSession() {
     return {
-        messageInput: '', isTyping: false, ending: false, pendingMessageNode: null, pendingContent: '',
+        messageInput: '', isTyping: false, coachBusy: false, ending: false, pendingMessageNode: null, pendingContent: '',
         init() {
             this.scrollToBottom();
             document.body.addEventListener('htmx:afterRequest', (e) => {
@@ -100,7 +100,8 @@ function chatSession() {
                     this.scrollToBottom();
                 }
                 if (path.includes('/end')) this.ending = false;
-                if (path.includes('/poll') || path.includes('/coach')) this.scrollToBottom();
+                if (path.includes('/coach')) { this.coachBusy = false; this.scrollToBottom(); }
+                if (path.includes('/poll')) this.scrollToBottom();
             });
             document.body.addEventListener('htmx:responseError', (e) => {
                 if (!e.detail.pathInfo?.requestPath?.includes('/message')) return;

@@ -675,24 +675,33 @@ func endSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Req
 		}
 
 		sessionId := e.Request.PathValue("id")
-		_, err := loadOwnedSession(app, sessionId, user.Id)
+		session, err := loadOwnedSession(app, sessionId, user.Id)
 		if err != nil {
 			if errors.Is(err, ErrForbiddenSession) {
 				return e.HTML(http.StatusForbidden, "<div class='alert alert-error'>Not your session</div>")
 			}
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session not found</div>")
 		}
+		e.Response.Header().Set("HX-Retarget", "#chat-error")
+		app.Logger().Debug("End session request", "sessionId", sessionId, "status", session.GetString("status"), "userId", user.Id)
 
-		if err := flows.EndSession(app, engine, sessionId, user.Id); err != nil {
-			app.Logger().Error("Failed to end session", "error", err, "sessionId", sessionId, "userId", user.Id)
-			e.Response.Header().Set("HX-Retarget", "#chat-error")
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to end the session. Please try again.</div>")
+		if session.GetString("status") == "active" {
+			if err := flows.EndSession(app, engine, sessionId, user.Id); err != nil {
+				app.Logger().Error("Failed to end session", "error", err, "sessionId", sessionId, "userId", user.Id)
+				return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to end the session. Please try again.</div>")
+			}
 		}
 
-		if _, err := generateDebrief(app, engine, sessionId); err != nil {
-			app.Logger().Error("Session ended but debrief generation failed", "error", err, "sessionId", sessionId, "userId", user.Id)
-			e.Response.Header().Set("HX-Retarget", "#chat-error")
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>The session ended, but the debrief could not be generated. Open Debrief to try again.</div>")
+		debriefs, err := app.FindRecordsByFilter("debriefs", "session = {:sessionId}", "-created", 1, 0, map[string]any{"sessionId": sessionId})
+		if err != nil {
+			app.Logger().Error("Failed to look up session debrief", "error", err, "sessionId", sessionId)
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>The session ended, but its debrief could not be loaded. Please try again.</div>")
+		}
+		if len(debriefs) == 0 {
+			if _, err := generateDebrief(app, engine, sessionId); err != nil {
+				app.Logger().Error("Session ended but debrief generation failed", "error", err, "sessionId", sessionId, "userId", user.Id)
+				return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>The session ended, but the debrief could not be generated. Open Debrief to try again.</div>")
+			}
 		}
 
 		e.Response.Header().Set("HX-Redirect", "/session/"+sessionId+"/debrief")
