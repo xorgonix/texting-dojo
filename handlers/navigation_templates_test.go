@@ -173,9 +173,19 @@ func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
 	}
 	debriefHTML, err := renderTemplate("debrief.html", &DebriefPageView{
 		Title: "Debrief", Content: "debrief", Session: SessionView{Id: "session123"},
+		Debrief: &DebriefView{
+			Conversation:      []MessageView{{Speaker: "user", Content: "A saved message"}},
+			MessageCount:      1,
+			SnapshotAvailable: true,
+		},
 	})
 	if err != nil {
 		t.Fatalf("renderTemplate(debrief.html) error = %v", err)
+	}
+	for _, want := range []string{"Conversation Reviewed", "This saved report is based on 1 user/persona messages.", "A saved message"} {
+		if !strings.Contains(debriefHTML, want) {
+			t.Errorf("rendered debrief missing transcript content %q", want)
+		}
 	}
 	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "hx-disabled-elt=\"this\"") || !strings.Contains(debriefHTML, "Replay This Drill") {
 		t.Error("rendered debrief missing replay action")

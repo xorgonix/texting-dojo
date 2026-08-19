@@ -71,6 +71,39 @@
                 <p class="text-sm">{{.Debrief.RecommendedReplay}}</p>
             </div>
         </div>
+
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">Conversation Reviewed</h2>
+                <p class="text-sm text-base-content/60">
+                    {{if .Debrief.SnapshotAvailable}}This saved report is based on {{.Debrief.MessageCount}} user/persona messages.{{else}}This older report has no stored snapshot; the current saved conversation is shown below.{{end}}
+                </p>
+                <div class="mt-2 space-y-2">
+                    {{range .Debrief.Conversation}}
+                    <div class="rounded bg-base-100 p-3 text-sm"><span class="font-semibold">{{if eq .Speaker "user"}}You{{else}}Persona{{end}}:</span> {{.Content}}</div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+
+        {{if .Debrief.NeedsUpdate}}
+        <div class="alert alert-info">
+            <div>
+                <div class="font-semibold">Conversation changed after this report</div>
+                <div class="text-sm">Create a new debrief to review the newer messages. Your earlier report remains saved.</div>
+            </div>
+            <button hx-post="/session/{{.Session.Id}}/debrief"
+                    hx-target="#debrief-result"
+                    hx-swap="outerHTML"
+                    hx-indicator="#update-debrief-spinner"
+                    hx-disabled-elt="this"
+                    class="btn btn-sm btn-info">
+                <span id="update-debrief-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+                Create Updated Debrief
+            </button>
+        </div>
+        <div id="debrief-error" class="mt-4"></div>
+        {{end}}
     </div>
 
     {{else}}

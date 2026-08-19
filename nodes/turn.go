@@ -1,6 +1,7 @@
 package nodes
 
 import (
+	"encoding/json"
 	"fmt"
 
 	pf "github.com/lalolv/PocketFlowGo"
@@ -556,6 +557,11 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 				Strengths:          ResultStringSlice(result, "strengths"),
 				Weaknesses:         ResultStringSlice(result, "weaknesses"),
 				RecommendedReplay:  ResultString(result, "recommended_replay", ""),
+				Conversation:       history,
+			}
+			snapshot, err := json.Marshal(history)
+			if err != nil {
+				return nil, fmt.Errorf("encode debrief conversation snapshot: %w", err)
 			}
 
 			col, _ := app.FindCollectionByNameOrId("debriefs")
@@ -567,6 +573,8 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 			record.Set("strengths_json", JSONStringSlice(debrief.Strengths))
 			record.Set("weaknesses_json", JSONStringSlice(debrief.Weaknesses))
 			record.Set("recommended_replay_md", debrief.RecommendedReplay)
+			record.Set("conversation_snapshot_json", string(snapshot))
+			record.Set("conversation_message_count", len(history))
 
 			if err := app.Save(record); err != nil {
 				return nil, fmt.Errorf("failed to save debrief: %w", err)
@@ -582,10 +590,11 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 }
 
 type DebriefResult struct {
-	OverallResult      string   `json:"overall_result"`
-	CoachSummary       string   `json:"coach_summary"`
-	PersonaPerspective string   `json:"persona_perspective"`
-	Strengths          []string `json:"strengths"`
-	Weaknesses         []string `json:"weaknesses"`
-	RecommendedReplay  string   `json:"recommended_replay"`
+	OverallResult      string                    `json:"overall_result"`
+	CoachSummary       string                    `json:"coach_summary"`
+	PersonaPerspective string                    `json:"persona_perspective"`
+	Strengths          []string                  `json:"strengths"`
+	Weaknesses         []string                  `json:"weaknesses"`
+	RecommendedReplay  string                    `json:"recommended_replay"`
+	Conversation       []llm.ConversationMessage `json:"conversation"`
 }

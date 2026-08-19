@@ -10,17 +10,19 @@ import (
 
 	"texting-dojo/flows"
 	"texting-dojo/llm"
+	"texting-dojo/nodes"
 
 	"github.com/pocketbase/pocketbase/core"
 )
 
 type DebriefResult struct {
-	OverallResult      string   `json:"overall_result"`
-	CoachSummary       string   `json:"coach_summary"`
-	PersonaPerspective string   `json:"persona_perspective"`
-	Strengths          []string `json:"strengths"`
-	Weaknesses         []string `json:"weaknesses"`
-	RecommendedReplay  string   `json:"recommended_replay"`
+	OverallResult      string        `json:"overall_result"`
+	CoachSummary       string        `json:"coach_summary"`
+	PersonaPerspective string        `json:"persona_perspective"`
+	Strengths          []string      `json:"strengths"`
+	Weaknesses         []string      `json:"weaknesses"`
+	RecommendedReplay  string        `json:"recommended_replay"`
+	Conversation       []MessageView `json:"conversation"`
 }
 
 func generateDebrief(app core.App, engine *llm.PersonaEngine, sessionId string) (*DebriefResult, error) {
@@ -35,7 +37,16 @@ func generateDebrief(app core.App, engine *llm.PersonaEngine, sessionId string) 
 		Strengths:          debrief.Strengths,
 		Weaknesses:         debrief.Weaknesses,
 		RecommendedReplay:  debrief.RecommendedReplay,
+		Conversation:       conversationMessages(debrief.Conversation),
 	}, nil
+}
+
+func conversationMessages(history []llm.ConversationMessage) []MessageView {
+	messages := make([]MessageView, 0, len(history))
+	for _, message := range history {
+		messages = append(messages, MessageView{Speaker: message.Role, Content: message.Content})
+	}
+	return messages
 }
 
 func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
@@ -82,11 +93,30 @@ func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
 			debriefRecord := records[0]
 			var strengths []string
 			var weaknesses []string
+			var snapshot []llm.ConversationMessage
 			if jsonErr := json.Unmarshal([]byte(debriefRecord.GetString("strengths_json")), &strengths); jsonErr != nil {
 				app.Logger().Error("Failed to parse strengths_json", "error", jsonErr)
 			}
 			if jsonErr := json.Unmarshal([]byte(debriefRecord.GetString("weaknesses_json")), &weaknesses); jsonErr != nil {
 				app.Logger().Error("Failed to parse weaknesses_json", "error", jsonErr)
+			}
+			snapshotAvailable := debriefRecord.GetString("conversation_snapshot_json") != ""
+			if snapshotAvailable {
+				if jsonErr := json.Unmarshal([]byte(debriefRecord.GetString("conversation_snapshot_json")), &snapshot); jsonErr != nil {
+					app.Logger().Error("Failed to parse conversation_snapshot_json", "error", jsonErr, "sessionId", sessionId)
+					snapshotAvailable = false
+				}
+			}
+			currentHistory, historyErr := nodes.BuildConversationHistory(app, sessionId)
+			if historyErr != nil {
+				app.Logger().Error("Failed to load current conversation for debrief", "error", historyErr, "sessionId", sessionId)
+			}
+			if !snapshotAvailable {
+				snapshot = currentHistory
+			}
+			messageCount := int(debriefRecord.GetInt("conversation_message_count"))
+			if messageCount == 0 {
+				messageCount = len(snapshot)
 			}
 
 			debrief = &DebriefView{
@@ -96,6 +126,10 @@ func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
 				Strengths:          strengths,
 				Weaknesses:         weaknesses,
 				RecommendedReplay:  debriefRecord.GetString("recommended_replay_md"),
+				Conversation:       conversationMessages(snapshot),
+				MessageCount:       messageCount,
+				SnapshotAvailable:  snapshotAvailable,
+				NeedsUpdate:        !snapshotAvailable || len(currentHistory) > messageCount,
 			}
 		}
 
@@ -162,6 +196,22 @@ func renderDebriefResult(debrief *DebriefResult) string {
 		fmt.Fprintf(&b, `<li class="text-sm">%s</li>`, html.EscapeString(value))
 	}
 	b.WriteString(`</ul></div></div></div>`)
-	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">What to Practice Next</h2><p class="text-sm">%s</p></div></div></div>`, html.EscapeString(debrief.RecommendedReplay))
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">What to Practice Next</h2><p class="text-sm">%s</p></div></div>`, html.EscapeString(debrief.RecommendedReplay))
+	b.WriteString(renderConversationSnapshot(debrief.Conversation))
+	b.WriteString(`</div>`)
+	return b.String()
+}
+
+func renderConversationSnapshot(messages []MessageView) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Conversation Reviewed</h2><p class="text-sm text-base-content/60">This report is based on %d saved user/persona messages.</p><div class="mt-2 space-y-2">`, len(messages))
+	for _, message := range messages {
+		label := "Persona"
+		if message.Speaker == "user" {
+			label = "You"
+		}
+		fmt.Fprintf(&b, `<div class="rounded bg-base-100 p-3 text-sm"><span class="font-semibold">%s:</span> %s</div>`, label, html.EscapeString(message.Content))
+	}
+	b.WriteString(`</div></div></div>`)
 	return b.String()
 }

@@ -140,6 +140,8 @@ func debriefsCollection() *core.Collection {
 		&core.JSONField{Name: "strengths_json"},
 		&core.JSONField{Name: "weaknesses_json"},
 		&core.EditorField{Name: "recommended_replay_md"},
+		&core.JSONField{Name: "conversation_snapshot_json"},
+		&core.NumberField{Name: "conversation_message_count"},
 	)
 	return col
 }
@@ -309,6 +311,29 @@ func RegisterCollections(app core.App) error {
 			return err
 		}
 	}
+	if err := addDebriefSnapshotFields(app); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+func addDebriefSnapshotFields(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("debriefs")
+	if err != nil {
+		return err
+	}
+	changed := false
+	if col.Fields.GetByName("conversation_snapshot_json") == nil {
+		col.Fields.Add(&core.JSONField{Name: "conversation_snapshot_json"})
+		changed = true
+	}
+	if col.Fields.GetByName("conversation_message_count") == nil {
+		col.Fields.Add(&core.NumberField{Name: "conversation_message_count"})
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	return app.Save(col)
 }

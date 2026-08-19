@@ -94,6 +94,10 @@ type DebriefView struct {
 	Strengths          []string
 	Weaknesses         []string
 	RecommendedReplay  string
+	Conversation       []MessageView
+	MessageCount       int
+	SnapshotAvailable  bool
+	NeedsUpdate        bool
 }
 
 type DashboardPageView struct {
