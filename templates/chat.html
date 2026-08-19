@@ -110,6 +110,8 @@ function chatSession() {
                 this.isTyping = false;
                 if (this.pendingMessageNode) this.pendingMessageNode.remove();
                 this.pendingMessageNode = null;
+                this.messageInput = this.pendingContent;
+                this.pendingContent = '';
                 document.getElementById('chat-error').innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
             });
         },
@@ -124,7 +126,7 @@ function chatSession() {
             row.append(header, bubble);
             this.$refs.typingAnchor.insertAdjacentElement('beforebegin', row);
             this.pendingMessageNode = row;
-            this.messageInput = '';
+            this.pendingContent = content;
             this.isTyping = true;
             this.scrollToBottom();
         },
