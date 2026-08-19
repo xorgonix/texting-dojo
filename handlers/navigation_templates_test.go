@@ -177,7 +177,7 @@ func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderTemplate(debrief.html) error = %v", err)
 	}
-	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "Replay This Drill") {
+	if !strings.Contains(debriefHTML, "hx-post=\"/session/session123/replay\"") || !strings.Contains(debriefHTML, "hx-disabled-elt=\"this\"") || !strings.Contains(debriefHTML, "Replay This Drill") {
 		t.Error("rendered debrief missing replay action")
 	}
 
