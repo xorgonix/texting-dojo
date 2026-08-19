@@ -201,3 +201,34 @@ func TestReplayActionAndMobileDashboardMetricsRender(t *testing.T) {
 		}
 	}
 }
+
+func TestDashboardPracticeLogIsCompactAndInformative(t *testing.T) {
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(".."); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(workingDirectory)
+
+	if err := InitTemplates(); err != nil {
+		t.Fatalf("InitTemplates() error = %v", err)
+	}
+	html, err := renderTemplate("dashboard.html", &DashboardPageView{
+		Title: "Dashboard", Content: "dashboard",
+		Sessions: []SessionSummaryView{{
+			Id: "session123", ScenarioName: "Warm reply", PersonaName: "Brooke",
+			Status: "active", Mode: "simulation", MessageCount: 8,
+			LastSpeaker: "persona", LastMessage: "That sounds fun.",
+		}},
+	})
+	if err != nil {
+		t.Fatalf("renderTemplate(dashboard.html) error = %v", err)
+	}
+	for _, want := range []string{"8 messages", "That sounds fun.", "Continue", "saved user/persona messages"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered dashboard log missing %q", want)
+		}
+	}
+}

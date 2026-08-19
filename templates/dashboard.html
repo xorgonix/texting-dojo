@@ -78,33 +78,42 @@
                     </div>
                     <span class="badge badge-outline tooltip tooltip-left" data-tip="Sessions still in progress">{{.ActiveSessions}} active</span>
                 </div>
-                <div class="mt-4 space-y-3">
+                <div class="mt-4 overflow-hidden rounded-xl border border-base-300 bg-base-100">
                     {{if .Sessions}}
                     {{range .Sessions}}
-                    <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <div class="font-medium">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Session {{.Id}}{{end}}</div>
-                                {{if .PersonaName}}
-                                <div class="text-sm text-base-content/60">{{.PersonaName}}</div>
+                    <div class="group grid gap-3 border-b border-base-300 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        <div class="min-w-0">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <a href="/session/{{.Id}}" class="truncate font-semibold hover:underline">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Untitled practice{{end}}</a>
+                                {{if .HasDebrief}}
+                                <span class="badge badge-xs badge-outline tooltip tooltip-top" data-tip="A saved debrief is available">feedback</span>
                                 {{end}}
                             </div>
-                            <div class="flex flex-wrap justify-end gap-2">
-                                <span class="badge badge-sm">{{.Mode}}</span>
-                                <span class="badge badge-sm badge-outline">{{.Status}}</span>
+                            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-base-content/60">
+                                <span>{{.PersonaName}}</span>
+                                <span aria-hidden="true">·</span>
+                                <span class="tooltip tooltip-top" data-tip="{{.MessageCount}} saved user/persona messages in this practice">{{.MessageCount}} messages</span>
+                                <span aria-hidden="true">·</span>
+                                <span class="capitalize">{{.Mode}}</span>
+                                <span class="badge badge-xs {{if eq .Status "active"}}badge-primary{{else}}badge-outline{{end}}">{{.Status}}</span>
                             </div>
+                            {{if .LastMessage}}
+                            <p class="mt-1 line-clamp-1 text-sm text-base-content/75 tooltip tooltip-top" data-tip="{{.LastMessage}}"><span class="font-medium">{{if eq .LastSpeaker "user"}}You{{else}}{{.PersonaName}}{{end}}:</span> {{.LastMessage}}</p>
+                            {{else}}
+                            <p class="mt-1 text-sm text-base-content/50">No messages yet</p>
+                            {{end}}
                         </div>
-                        <div class="mt-3 flex gap-2">
-                            <a href="/session/{{.Id}}" class="btn btn-sm btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Resume this conversation">Open chat</a>
-                            {{if eq .Status "completed"}}
-                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="View coaching feedback">Read feedback</a>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <a href="/session/{{.Id}}" class="btn btn-sm btn-ghost">{{if eq .Status "active"}}Continue{{else}}Open{{end}}</a>
+                            {{if .HasDebrief}}
+                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline">Debrief</a>
                             {{end}}
                         </div>
                     </div>
                     {{end}}
                     {{else}}
-                    <div class="rounded-2xl border border-dashed border-base-300 bg-base-100 p-4 text-sm text-base-content/60">
-                        No sessions yet. Start a practice run and it will appear here.
+                    <div class="p-4 text-sm text-base-content/60">
+                        No sessions yet. <a href="/session/new" class="link link-primary">Start a practice run.</a>
                     </div>
                     {{end}}
                 </div>

@@ -55,6 +55,31 @@ func loadDashboardData(app core.App, user *core.Record) *DashboardPageView {
 			latestObjective = r.GetString("objective")
 		}
 
+		messageRecords, messageErr := app.FindRecordsByFilter(
+			"messages",
+			"session = {:sessionId}",
+			"-sequence",
+			100, 0,
+			map[string]any{"sessionId": r.Id},
+		)
+		if messageErr != nil {
+			app.Logger().Error("dashboard: failed to load messages", "sessionId", r.Id, "error", messageErr)
+		}
+		messageCount := 0
+		lastMessage := ""
+		lastSpeaker := ""
+		for _, message := range messageRecords {
+			speaker := message.GetString("speaker")
+			if speaker != "user" && speaker != "persona" {
+				continue
+			}
+			messageCount++
+			if lastMessage == "" {
+				lastMessage = message.GetString("content")
+				lastSpeaker = speaker
+			}
+		}
+
 		debriefRecords, debriefErr := app.FindRecordsByFilter(
 			"debriefs",
 			"session = {:sessionId}",
@@ -84,12 +109,23 @@ func loadDashboardData(app core.App, user *core.Record) *DashboardPageView {
 			}
 		}
 
+		var hasDebrief bool
+		var debriefOutcome string
+		if len(debriefRecords) > 0 {
+			hasDebrief = true
+			debriefOutcome = debriefRecords[0].GetString("overall_result")
+		}
 		sessions = append(sessions, SessionSummaryView{
-			Id:           r.Id,
-			Status:       status,
-			Mode:         r.GetString("mode"),
-			ScenarioName: scenarioName,
-			PersonaName:  personaName,
+			Id:             r.Id,
+			Status:         status,
+			Mode:           r.GetString("mode"),
+			ScenarioName:   scenarioName,
+			PersonaName:    personaName,
+			MessageCount:   messageCount,
+			LastMessage:    lastMessage,
+			LastSpeaker:    lastSpeaker,
+			HasDebrief:     hasDebrief,
+			DebriefOutcome: debriefOutcome,
 		})
 	}
 

@@ -64,11 +64,16 @@ type PersonaGroupView struct {
 }
 
 type SessionSummaryView struct {
-	Id           string
-	Status       string
-	Mode         string
-	ScenarioName string
-	PersonaName  string
+	Id             string
+	Status         string
+	Mode           string
+	ScenarioName   string
+	PersonaName    string
+	MessageCount   int
+	LastMessage    string
+	LastSpeaker    string
+	HasDebrief     bool
+	DebriefOutcome string
 }
 
 type MessageView struct {
