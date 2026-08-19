@@ -134,13 +134,21 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 	if err := json.Unmarshal(respBody, &chatResp); err != nil {
 		return nil, fmt.Errorf("unmarshal response: %w", err)
 	}
-	debuglog.Printf("llm: chat response parsed model=%s choices=%d prompt_tokens=%d completion_tokens=%d", c.Model, len(chatResp.Choices), chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens)
+	finishReason := ""
+	if len(chatResp.Choices) > 0 {
+		finishReason = chatResp.Choices[0].FinishReason
+	}
+	debuglog.Printf("llm: chat response parsed model=%s choices=%d prompt_tokens=%d completion_tokens=%d finish_reason=%q", c.Model, len(chatResp.Choices), chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens, finishReason)
 
 	return &chatResp, nil
 }
 
 func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64) (map[string]any, error) {
-	resp, err := c.ChatCompletion(messages, temperature, 2048)
+	return c.ChatCompletionJSONWithMaxTokens(messages, temperature, 2048)
+}
+
+func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, error) {
+	resp, err := c.ChatCompletion(messages, temperature, maxTokens)
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +163,14 @@ func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64)
 // parseJSONObject accepts JSON returned either directly or inside one outer
 // Markdown code fence. Local models commonly add ```json despite being asked
 // for JSON only, so the fence must not make an otherwise valid response fail.
+func responsePreview(content string, maxChars int) string {
+	content = strings.TrimSpace(content)
+	if len(content) <= maxChars {
+		return content
+	}
+	return content[:maxChars] + "…"
+}
+
 func parseJSONObject(content string) (map[string]any, error) {
 	normalized := strings.TrimSpace(content)
 	if strings.HasPrefix(normalized, "```") {
@@ -166,17 +182,20 @@ func parseJSONObject(content string) (map[string]any, error) {
 		body := normalized[firstNewline+1:]
 		closingFence := strings.LastIndex(body, "```")
 		if closingFence < 0 {
-			return nil, fmt.Errorf("parse JSON response: unclosed Markdown code fence")
+			normalized = strings.TrimSpace(body)
+			debuglog.Printf("llm: attempting JSON parse from an unclosed Markdown fence")
+		} else {
+			if strings.TrimSpace(body[closingFence+3:]) != "" {
+				return nil, fmt.Errorf("parse JSON response: unexpected content after Markdown code fence")
+			}
+			normalized = strings.TrimSpace(body[:closingFence])
+			debuglog.Printf("llm: normalized Markdown-fenced JSON response")
 		}
-		if strings.TrimSpace(body[closingFence+3:]) != "" {
-			return nil, fmt.Errorf("parse JSON response: unexpected content after Markdown code fence")
-		}
-		normalized = strings.TrimSpace(body[:closingFence])
-		debuglog.Printf("llm: normalized Markdown-fenced JSON response")
 	}
 
 	var result map[string]any
 	if err := json.Unmarshal([]byte(normalized), &result); err != nil {
+		debuglog.Printf("llm: JSON parse failed response_chars=%d response_preview=%q", len(content), responsePreview(content, 1000))
 		return nil, fmt.Errorf("parse JSON response: %w (response_chars=%d)", err, len(content))
 	}
 	if result == nil {

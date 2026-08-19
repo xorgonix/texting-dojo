@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 )
@@ -25,10 +24,10 @@ func TestParseJSONObjectAcceptsMarkdownFencedJSON(t *testing.T) {
 	}
 }
 
-func TestParseJSONObjectRejectsUnclosedMarkdownFence(t *testing.T) {
-	_, err := parseJSONObject("```json\n{\"reply\": \"hello\"}")
-	if err == nil || !strings.Contains(err.Error(), "unclosed Markdown code fence") {
-		t.Fatalf("expected unclosed-fence error, got %v", err)
+func TestParseJSONObjectAcceptsCompleteJSONInAnUnclosedMarkdownFence(t *testing.T) {
+	result, err := parseJSONObject("```json\n{\"reply\": \"hello\"}")
+	if err != nil || result["reply"] != "hello" {
+		t.Fatalf("expected complete JSON inside an unclosed fence to parse, got %#v, %v", result, err)
 	}
 }
 

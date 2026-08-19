@@ -150,7 +150,7 @@ func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) 
 	for _, want := range []string{
 		"h-[calc(100dvh-4rem)] flex flex-col", "px-3 py-4 space-y-3",
 		"Scenario Objective &amp; Hints", "setTimeout(() => showMessage = true, 1400)",
-		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask Coach", "coach-hint-container",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%", "Ask Coach", "hx-target=\"#messages\"", "hx-swap=\"beforeend\"",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered mobile chat missing %q", want)

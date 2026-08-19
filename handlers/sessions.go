@@ -544,7 +544,7 @@ func getCoachHintHandler(app core.App, engine *llm.PersonaEngine) func(e *core.R
 		if hint == "" {
 			return e.HTML(http.StatusBadGateway, "<div class='alert alert-error'>Coach returned an empty hint. Try again.</div>")
 		}
-		return e.HTML(http.StatusOK, fmt.Sprintf(`<div class="alert alert-info shadow-sm text-xs mt-2" id="coach-hint-box"><span><strong>Coach Tip:</strong> %s</span></div>`, html.EscapeString(hint)))
+		return e.HTML(http.StatusOK, fmt.Sprintf(`<div class="chat chat-start"><div class="chat-header text-xs text-info">Coach Tip</div><div class="chat-bubble chat-bubble-info text-xs">%s</div></div>`, html.EscapeString(hint)))
 	}
 }
 
