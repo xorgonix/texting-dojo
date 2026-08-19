@@ -56,7 +56,7 @@
             <div id="coach-answer" aria-live="polite"></div>
         </details>
         <form hx-post="/session/{{.Session.Id}}/message" hx-target="#typing-anchor" hx-swap="beforebegin" x-ref="messageForm" @submit="queueMessage()" class="flex gap-2">
-            <input type="text" name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="input input-bordered min-w-0 flex-1" x-model="messageInput" :readonly="isTyping" required />
+            <textarea name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="textarea textarea-bordered min-h-12 min-w-0 flex-1 resize-none overflow-y-auto" rows="1" x-ref="messageInput" x-model="messageInput" :readonly="isTyping" @input="resizeComposer()" @keydown.enter="handleComposerKeydown($event)" x-init="resizeComposer()" required></textarea>
             <button type="submit" class="btn btn-primary" aria-label="Send message" :disabled="isTyping || !messageInput.trim()"><i data-lucide="send-horizontal" class="size-4"></i><span class="hidden sm:inline">Send</span></button>
         </form>
         {{else}}
@@ -108,6 +108,19 @@ function chatSession() {
                 this.messageInput = this.pendingContent;
                 this.pendingContent = '';
                 document.getElementById('chat-error').innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
+            });
+        },
+        handleComposerKeydown(event) {
+            if (event.key !== 'Enter' || event.shiftKey) return;
+            event.preventDefault();
+            if (!this.isTyping && this.messageInput.trim()) this.$refs.messageForm.requestSubmit();
+        },
+        resizeComposer() {
+            this.$nextTick(() => {
+                const input = this.$refs.messageInput;
+                input.style.height = 'auto';
+                input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+                input.style.overflowY = input.scrollHeight > 160 ? 'auto' : 'hidden';
             });
         },
         queueMessage() {
