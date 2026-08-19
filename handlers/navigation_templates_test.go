@@ -68,8 +68,7 @@ func TestChatTemplateExplainsUserInitiatedStartAndTracksPollCursor(t *testing.T)
 		t.Fatalf("renderTemplate(chat.html) error = %v", err)
 	}
 	for _, want := range []string{
-		"This exercise starts with you; nothing has been sent yet.",
-		"Optional starting idea:",
+		"Starting idea:",
 		"window.sessionPollAfter",
 		"hx-vals='js:{after: window.sessionPollAfter}'",
 		"aria-live=\"polite\"",
@@ -122,6 +121,39 @@ func TestNewSessionTemplateRendersTabsCardsModalAndDifficultyStates(t *testing.T
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("rendered new-session template missing %q", want)
+		}
+	}
+}
+
+func TestChatTemplateRendersMobileLayoutAndPersonaOpenerAnimation(t *testing.T) {
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(".."); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(workingDirectory)
+
+	if err := InitTemplates(); err != nil {
+		t.Fatalf("InitTemplates() error = %v", err)
+	}
+	html, err := renderTemplate("chat.html", &ChatPageView{
+		Title:    "Chat",
+		Content:  "chat",
+		Session:  SessionView{Id: "session123", Status: "active", Initiator: "persona", PersonaName: "Zoe", Objective: "Practice a natural opening."},
+		Messages: []MessageView{{Speaker: "persona", Content: "Hey there."}},
+	})
+	if err != nil {
+		t.Fatalf("renderTemplate(chat.html) error = %v", err)
+	}
+	for _, want := range []string{
+		"h-[calc(100dvh-4rem)] flex flex-col", "px-3 py-4 space-y-3",
+		"Scenario Objective &amp; Hints", "setTimeout(() => showMessage = true, 1400)",
+		"x-show=\"!showMessage\"", "x-show=\"showMessage\"", "max-width: 85%",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered mobile chat missing %q", want)
 		}
 	}
 }

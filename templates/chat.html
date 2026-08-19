@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="max-w-2xl mx-auto flex flex-col h-[80vh]" x-data="chatSession()">
+<div class="max-w-2xl mx-auto h-[calc(100dvh-4rem)] flex flex-col" x-data="chatSession()">
     <!-- Session Header -->
     <div class="bg-base-200 rounded-t-lg p-4 border-b border-base-300">
         <div class="flex items-center justify-between">
@@ -20,38 +20,47 @@
                 </button>
             </div>
         </div>
-        {{if .Session.Objective}}
-        <div class="mt-2 text-sm bg-base-300 rounded p-2">
-            <strong>Objective:</strong> {{.Session.Objective}}
+        <div class="collapse collapse-arrow bg-base-200/60 rounded-lg border border-base-300 my-1">
+            <input type="checkbox" />
+            <div class="collapse-title py-2 min-h-0 text-xs font-semibold uppercase tracking-wider text-base-content/70">
+                Scenario Objective &amp; Hints
+            </div>
+            <div class="collapse-content text-xs space-y-2">
+                {{if .Session.Objective}}<div><strong>Objective:</strong> {{.Session.Objective}}</div>{{end}}
+                {{if eq .Session.Initiator "user"}}<div class="text-primary"><strong>Starting idea:</strong> {{.Session.UserOpeningPrompt}}</div>{{end}}
+            </div>
         </div>
-        {{end}}
-        {{if eq .Session.Initiator "user"}}
-        <div class="mt-2 rounded p-3 text-sm bg-primary/10 border border-primary/20">
-            <strong>Your turn.</strong> This exercise starts with you; nothing has been sent yet.
-            {{if .Session.UserOpeningPrompt}}
-            <div class="mt-2 text-base-content/70"><span class="font-medium">Optional starting idea:</span> “{{.Session.UserOpeningPrompt}}”</div>
-            {{end}}
-        </div>
-        {{end}}
     </div>
 
     <!-- Message Stream -->
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-base-100" aria-live="polite" aria-relevant="additions" x-ref="messagesContainer"
+    <div id="messages" class="flex-1 overflow-y-auto px-3 py-4 space-y-3 bg-base-100" aria-live="polite" aria-relevant="additions" x-ref="messagesContainer"
          hx-get="/session/{{.Session.Id}}/poll"
          hx-vals='js:{after: window.sessionPollAfter}'
          hx-trigger="every 10s"
          hx-swap="beforeend">
-        {{range .Messages}}
-        <div class="chat {{if eq .Speaker "user"}}chat-end{{else}}chat-start{{end}}">
-            <div class="chat-header text-sm text-base-content/60 mb-1">
-                {{if eq .Speaker "user"}}You{{else}}{{$.Session.PersonaName}}{{end}}
-                {{if eq .Speaker "coach"}}<span class="badge badge-xs badge-info ml-1">coach</span>{{end}}
-                {{if eq .Speaker "system"}}<span class="badge badge-xs badge-ghost ml-1">system</span>{{end}}
+        {{range $index, $message := .Messages}}
+        {{if and (eq $.Session.Initiator "persona") (eq (len $.Messages) 1) (eq $index 0)}}
+        <div x-data="{ showMessage: false }" x-init="setTimeout(() => showMessage = true, 1400)">
+            <div x-show="!showMessage" class="chat chat-start">
+                <div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div>
             </div>
-            <div class="chat-bubble {{if eq .Speaker "user"}}chat-bubble-primary{{else if eq .Speaker "coach"}}chat-bubble-info{{else if eq .Speaker "system"}}chat-bubble-ghost{{end}}">
-                {{.Content}}
+            <div x-show="showMessage" x-cloak class="chat chat-start">
+                <div class="chat-header text-sm text-base-content/60 mb-1">{{$.Session.PersonaName}}</div>
+                <div class="chat-bubble">{{$message.Content}}</div>
             </div>
         </div>
+        {{else}}
+        <div class="chat {{if eq $message.Speaker "user"}}chat-end{{else}}chat-start{{end}}">
+            <div class="chat-header text-sm text-base-content/60 mb-1">
+                {{if eq $message.Speaker "user"}}You{{else}}{{$.Session.PersonaName}}{{end}}
+                {{if eq $message.Speaker "coach"}}<span class="badge badge-xs badge-info ml-1">coach</span>{{end}}
+                {{if eq $message.Speaker "system"}}<span class="badge badge-xs badge-ghost ml-1">system</span>{{end}}
+            </div>
+            <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-info{{else if eq $message.Speaker "system"}}chat-bubble-ghost{{end}}">
+                {{$message.Content}}
+            </div>
+        </div>
+        {{end}}
         {{end}}
 
         <!-- Typing indicator -->
@@ -97,6 +106,12 @@
         {{end}}
     </div>
 </div>
+
+<style>
+@media (max-width: 640px) {
+    #messages .chat-bubble { max-width: 85%; }
+}
+</style>
 
 <script>
 window.sessionPollAfter = {{.LastSequence}};
