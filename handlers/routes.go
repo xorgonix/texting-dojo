@@ -46,7 +46,9 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		})
 
 		// Public routes
-		e.Router.GET("/", homeHandler(e.App))
+		e.Router.GET("/", landingPageHandler(e.App))
+		e.Router.GET("/course/dating", datingSalesPageHandler(e.App))
+		e.Router.POST("/demo/turn", demoTurnHandler(e.App, engine))
 		e.Router.GET("/login", loginPageHandler)
 		e.Router.POST("/login", loginHandler(e.App))
 		e.Router.GET("/register", registerPageHandler)
@@ -80,15 +82,6 @@ func RegisterRoutes(app core.App, services *AppServices) {
 
 		return e.Next()
 	})
-}
-
-func homeHandler(app core.App) func(e *core.RequestEvent) error {
-	return func(e *core.RequestEvent) error {
-		if isLoggedIn(e, app) {
-			return e.Redirect(http.StatusSeeOther, "/dashboard")
-		}
-		return e.Redirect(http.StatusSeeOther, "/login")
-	}
 }
 
 func buildConversationHistory(app core.App, sessionId string) ([]llm.ConversationMessage, error) {

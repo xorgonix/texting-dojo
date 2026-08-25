@@ -69,6 +69,46 @@ func RenderPage(e *core.RequestEvent, pageName string, data any) error {
 	return e.HTML(http.StatusOK, html)
 }
 
+// renderFragment renders a standalone template file without the layout and
+// navbar wrappers, for HTMX partial responses.
+func renderFragment(name string, data any) (string, error) {
+	cacheKey := "fragment:" + name
+	if cached, ok := templateCache.Load(cacheKey); ok {
+		tmpl := cached.(*template.Template)
+		var buf bytes.Buffer
+		if err := tmpl.Execute(&buf, data); err != nil {
+			return "", err
+		}
+		return buf.String(), nil
+	}
+
+	pageContent, err := os.ReadFile(filepath.Join("templates", name))
+	if err != nil {
+		return "", err
+	}
+
+	tmpl, err := template.New(name).Parse(string(pageContent))
+	if err != nil {
+		return "", err
+	}
+	templateCache.Store(cacheKey, tmpl)
+
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
+func RenderFragment(e *core.RequestEvent, pageName string, data any) error {
+	html, err := renderFragment(pageName, data)
+	if err != nil {
+		e.App.Logger().Error("Failed to render fragment", "page", pageName, "error", err)
+		return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Something went wrong. Please try again.</div>")
+	}
+	return e.HTML(http.StatusOK, html)
+}
+
 func renderErrorPage(e *core.RequestEvent, app core.App, title, message, backLink, backLabel string) error {
 	return RenderPage(e, "error.html", &ErrorPageView{
 		Title:     title,

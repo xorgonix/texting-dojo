@@ -1,0 +1,121 @@
+{{define "content"}}
+<div class="space-y-16 sm:space-y-24">
+    <!-- Hero -->
+    <section class="hero min-h-[60vh]">
+        <div class="hero-content text-center">
+            <div class="max-w-2xl">
+                <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Stop Losing Matches to Bad Texting.</h1>
+                <p class="mt-4 text-lg text-base-content/70">Rehearse your messages in a risk-free simulator before you hit send in real life.</p>
+                <div class="mt-8 flex flex-wrap justify-center gap-3">
+                    <a href="#demo" class="btn btn-primary btn-wide">Try a Free 60-Second Drill</a>
+                    <a href="/course/dating" class="btn btn-outline">See the Playbook</a>
+                </div>
+                <p class="mt-3 text-xs text-base-content/50">No signup needed for the demo drill.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Flight simulator pillars -->
+    <section aria-labelledby="pillars-heading" class="mx-auto max-w-6xl px-2">
+        <h2 id="pillars-heading" class="text-center text-3xl font-bold">A Flight Simulator for Your Love Life</h2>
+        <p class="mt-2 text-center text-base-content/60">You wouldn't fly a plane without practice. Why wing your most important conversations?</p>
+        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body items-center text-center">
+                    <i data-lucide="heart-handshake" class="size-10 text-primary"></i>
+                    <h3 class="card-title justify-center">Real Reactions</h3>
+                    <p class="text-sm text-base-content/70">AI personas with dynamic boundaries, moods, and memory react the way real people do — warmth rises, patience wears thin.</p>
+                </div>
+            </div>
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body items-center text-center">
+                    <i data-lucide="shield-check" class="size-10 text-primary"></i>
+                    <h3 class="card-title justify-center">Zero Risk</h3>
+                    <p class="text-sm text-base-content/70">Make the mistakes here first. Every awkward double-text happens in practice, not on your actual match.</p>
+                </div>
+            </div>
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body items-center text-center">
+                    <i data-lucide="message-square-quote" class="size-10 text-primary"></i>
+                    <h3 class="card-title justify-center">Instant Coaching</h3>
+                    <p class="text-sm text-base-content/70">Every session ends with a debrief scoring your warmth, pressure, and brevity — with concrete fixes for next time.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Persona lineup -->
+    {{if .Personas}}
+    <section aria-labelledby="personas-heading" class="mx-auto max-w-6xl px-2">
+        <h2 id="personas-heading" class="text-center text-3xl font-bold">Meet the Personas</h2>
+        <p class="mt-2 text-center text-base-content/60">Each one texts differently. Learn to handle them all.</p>
+        <div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {{range .Personas}}
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="card-title text-base">{{.Name}}</h3>
+                    <span class="badge badge-outline badge-sm">{{.TextingHabit}}</span>
+                    {{if .VoiceSample}}<p class="mt-2 text-xs italic text-base-content/65">&ldquo;{{.VoiceSample}}&rdquo;</p>{{end}}
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </section>
+    {{end}}
+
+    <!-- Interactive demo widget -->
+    <section id="demo" aria-labelledby="demo-heading" class="mx-auto max-w-2xl scroll-mt-20 px-2">
+        <h2 id="demo-heading" class="text-center text-3xl font-bold">Try It Now: The Weak Opener Drill</h2>
+        <p class="mt-2 text-center text-base-content/60">Someone sent you &ldquo;hey&rdquo;. Recover the conversation in 3 messages.</p>
+        <div class="card mt-8 bg-base-200 shadow-sm">
+            <div class="card-body">
+                <div id="demo-chat" class="min-h-48 space-y-2" aria-live="polite"></div>
+                <form hx-post="/demo/turn" hx-target="#demo-chat" hx-swap="beforeend" hx-indicator="#demo-spinner" hx-disabled-elt="find button" class="mt-4 flex gap-2">
+                    <input type="text" name="message" autocomplete="off" placeholder="Your best response…" aria-label="Demo message" class="input input-bordered input-sm min-w-0 flex-1" maxlength="500" required />
+                    <button type="submit" class="btn btn-primary btn-sm"><span id="demo-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span><span class="htmx-indicator hidden"></span>Send</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Curriculum catalog & pricing -->
+    <section aria-labelledby="pricing-heading" class="mx-auto max-w-4xl px-2">
+        <h2 id="pricing-heading" class="text-center text-3xl font-bold">Level Up Faster</h2>
+        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div class="card border border-primary shadow-md">
+                <div class="card-body">
+                    <h3 class="card-title">The Modern Dating Playbook</h3>
+                    <p class="text-4xl font-extrabold">$97<span class="text-sm font-normal text-base-content/50"> one-time</span></p>
+                    <ul class="mt-2 space-y-1 text-sm text-base-content/75">
+                        <li>Full video course (4 modules)</li>
+                        <li>6 months unlimited simulator access</li>
+                        <li>PDF texting cheat sheet</li>
+                        <li>Drills mapped to every lesson</li>
+                    </ul>
+                    <div class="card-actions justify-end mt-4">
+                        <a href="/course/dating" class="btn btn-primary">Get the Playbook</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card bg-base-200 shadow-sm opacity-80">
+                <div class="card-body">
+                    <h3 class="card-title">Communication Tracks</h3>
+                    <p class="badge badge-ghost badge-sm">Coming soon</p>
+                    <ul class="mt-2 space-y-1 text-sm text-base-content/75">
+                        <li>The Long-Distance Track</li>
+                        <li>Difficult Conversations at Work</li>
+                        <li>Rebuilding After a Dry Spell</li>
+                    </ul>
+                    <div class="card-actions justify-end mt-4">
+                        <a href="/register" class="btn btn-outline btn-disabled">Notify Me</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pb-8 text-center">
+        <a href="/register" class="btn btn-secondary btn-wide">Create a Free Account</a>
+    </section>
+</div>
+{{end}}
