@@ -1,0 +1,28 @@
+{{define "navbar"}}
+<nav class="navbar flex-wrap gap-y-2 bg-base-200 shadow-sm" aria-label="Primary navigation">
+    <div class="navbar-start min-w-0 flex-1">
+        <a href="/dashboard" class="btn btn-ghost text-xl tooltip tooltip-bottom focus-visible:outline-2 focus-visible:outline-offset-2" data-tip="Go to your dashboard">Texting with Intention</a>
+    </div>
+    <div class="navbar-center hidden lg:flex">
+        <span class="text-sm text-base-content/60">Practice before you hit send</span>
+    </div>
+    <div class="navbar-end w-full justify-end gap-2 sm:w-auto">
+        {{if .User}}
+        <a href="/dashboard" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Dashboard</a>
+        <a href="/help" class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
+        <details class="dropdown dropdown-end">
+            <summary class="btn btn-ghost btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Account menu">Account</summary>
+            <ul class="dropdown-content menu bg-base-200 rounded-box z-10 w-52 p-2 shadow-sm">
+                <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
+                <li><a href="/logout">Log out</a></li>
+            </ul>
+        </details>
+        <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">New Session</a>
+        {{else}}
+        <a href="/help" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Help</a>
+        <a href="/login" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Login</a>
+        <a href="/register" class="btn btn-primary btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Create Account</a>
+        {{end}}
+    </div>
+</nav>
+{{end}}

@@ -3,6 +3,7 @@ package nodes
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	pf "github.com/lalolv/PocketFlowGo"
 	"github.com/pocketbase/pocketbase/core"
@@ -247,7 +248,7 @@ func NewGeneratePersonaReplyNode(engine *llm.PersonaEngine) pf.Node {
 				{Role: "user", Content: replyPrompt},
 			}
 
-			result, err := engine.Client.ChatCompletionJSON(messages, 0.7)
+			result, err := engine.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, llm.PersonaReplyMaxTokens)
 			if err != nil {
 				return nil, fmt.Errorf("reply generation failed: %w", err)
 			}
@@ -491,8 +492,7 @@ func NewQueueMemoryUpdateNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 		func(prepRes any) (any, error) {
 			state := prepRes.(TurnState)
 			go func() {
-				_ = UpdateSessionMemory(app, engine, state.SessionID)
-				_ = UpdatePersonaUserMemory(app, engine, state.SessionID)
+				_ = RefreshMemories(app, engine, state.SessionID)
 			}()
 			return nil, nil
 		},
@@ -539,16 +539,21 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 				history,
 				finalState,
 			)
+			debuglog.Printf("debrief: prompt prepared session_id=%s prompt_chars=%d prompt=%q", sessionID, len(prompt), prompt)
 
 			messages := []llm.ChatMessage{
 				{Role: "system", Content: "You are a dating coach analyzing a texting practice session. Be constructive, specific, and encouraging."},
 				{Role: "user", Content: prompt},
 			}
 
+			generationStarted := time.Now()
+			debuglog.Printf("debrief: LLM generation started session_id=%s", sessionID)
 			result, err := engine.Client.ChatCompletionJSON(messages, 0.3)
 			if err != nil {
+				debuglog.Printf("debrief: LLM generation failed session_id=%s duration=%s error=%v", sessionID, time.Since(generationStarted).Round(time.Millisecond), err)
 				return nil, fmt.Errorf("LLM call failed: %w", err)
 			}
+			debuglog.Printf("debrief: LLM generation completed session_id=%s duration=%s", sessionID, time.Since(generationStarted).Round(time.Millisecond))
 
 			debrief := DebriefResult{
 				OverallResult:      ResultString(result, "overall_result", "partial"),
@@ -576,9 +581,13 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 			record.Set("conversation_snapshot_json", string(snapshot))
 			record.Set("conversation_message_count", len(history))
 
+			debuglog.Printf("debrief: saving report session_id=%s messages=%d", sessionID, len(history))
 			if err := app.Save(record); err != nil {
+				debuglog.Printf("debrief: save failed session_id=%s error=%v", sessionID, err)
 				return nil, fmt.Errorf("failed to save debrief: %w", err)
 			}
+			debuglog.Printf("debrief: report saved session_id=%s debrief_id=%s", sessionID, record.Id)
+			debrief.RecordID = record.Id
 
 			return debrief, nil
 		},
@@ -590,6 +599,7 @@ func NewGenerateDebriefNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 }
 
 type DebriefResult struct {
+	RecordID           string                    `json:"-"`
 	OverallResult      string                    `json:"overall_result"`
 	CoachSummary       string                    `json:"coach_summary"`
 	PersonaPerspective string                    `json:"persona_perspective"`

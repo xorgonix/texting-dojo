@@ -38,6 +38,32 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 		b.WriteString("\n")
 	}
 
+	if config.Memory.HasContent() {
+		b.WriteString("## What You Know About This Person\n\n")
+		if len(config.Memory.KnownFacts) > 0 {
+			b.WriteString("Facts Learned:\n")
+			for _, fact := range config.Memory.KnownFacts {
+				b.WriteString("- " + fact + "\n")
+			}
+		}
+		if len(config.Memory.OpenLoops) > 0 {
+			b.WriteString("Open Topics/Unresolved:\n")
+			for _, loop := range config.Memory.OpenLoops {
+				b.WriteString("- " + loop + "\n")
+			}
+		}
+		if len(config.Memory.ObservedPatterns) > 0 {
+			b.WriteString("Observed Communication Habits:\n")
+			for _, pattern := range config.Memory.ObservedPatterns {
+				b.WriteString("- " + pattern + "\n")
+			}
+		}
+		if config.Memory.PersonaPerception != "" {
+			b.WriteString("Your Private Impression: " + config.Memory.PersonaPerception + "\n")
+		}
+		b.WriteString("\n")
+	}
+
 	b.WriteString("## Scenario\n\n")
 	b.WriteString("Situation: " + scenarioName + "\n")
 	b.WriteString(scenarioDesc + "\n\n")
@@ -57,6 +83,7 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 	b.WriteString("6. Stay in character at all times\n")
 	b.WriteString("7. Use casual texting language - contractions, abbreviations, emojis when natural\n")
 	b.WriteString("8. Don't be overly helpful or therapeutic - be a real person\n")
+	b.WriteString("9. CRITICAL RULE: Never include intros, greetings, meta-commentary, or conversational preamble (e.g., do not say 'Sure, here is my text:'). Output ONLY the direct text message reply.\n")
 
 	return b.String()
 }
@@ -117,6 +144,7 @@ func BuildPersonaReplyPrompt(config PersonaConfig, state PersonaState, history [
 	b.WriteString("Return a JSON object with:\n")
 	b.WriteString("- \"reply\": your text message response (natural, conversational, NOT assistant-like)\n")
 	b.WriteString("- \"scheduled_delay_minutes\": optional delay in minutes before you send a follow-up (0 = none, use for double-texts or delayed responses)\n")
+	b.WriteString("\nCRITICAL RULE: Never include intros, greetings, meta-commentary, or conversational preamble (e.g., do not say 'Sure, here is my text:'). The \"reply\" value must contain ONLY the direct text message.\n")
 
 	return b.String()
 }

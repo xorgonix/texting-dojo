@@ -1,0 +1,125 @@
+{{define "content"}}
+<div class="max-w-3xl mx-auto" x-data="{ activeTab: 'dating', inspectedPersona: null, creating: false }" x-init="$el.addEventListener('htmx:afterRequest', event => { if (event.detail.pathInfo?.requestPath === '/session/new' && !event.detail.successful) creating = false })">
+    <div class="mb-8 flex items-center justify-between gap-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Set up a practice</p>
+            <h1 class="mt-1 text-3xl font-bold">New Practice Session</h1>
+            <p class="mt-2 text-base-content/60">Pick a scenario, choose who you are texting, then start.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-ghost btn-sm focus-visible:outline-2 focus-visible:outline-offset-2">Back to Dashboard</a>
+    </div>
+
+    <form hx-post="/session/new" hx-target="#error-msg" hx-swap="innerHTML" @submit="creating = true" class="space-y-8">
+        <section>
+            <div class="mb-3">
+                <h2 class="text-xl font-semibold">1. Choose a Scenario</h2>
+                <p class="text-sm text-base-content/60">What do you want to practice?</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {{range .Scenarios}}
+                <label class="flex items-start gap-3 rounded-xl border border-base-300 bg-base-200 p-4 cursor-pointer transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                    <input type="radio" name="scenario" value="{{.Id}}" class="radio radio-primary mt-1" required />
+                    <span class="min-w-0">
+                        <span class="block font-semibold">{{.Name}}</span>
+                        <span class="mt-1 block text-sm text-base-content/60">{{.Description}}</span>
+                        <span class="mt-2 flex flex-wrap gap-2">
+                            <span class="badge badge-sm badge-outline">{{.Initiator}} starts</span>
+                            <span class="badge badge-sm {{if le .Difficulty 4.0}}badge-success{{else if le .Difficulty 7.0}}badge-warning{{else}}badge-error{{end}}">Difficulty {{.Difficulty}}</span>
+                        </span>
+                    </span>
+                </label>
+                {{end}}
+            </div>
+        </section>
+
+        <section>
+            <div class="mb-3">
+                <h2 class="text-xl font-semibold">2. Choose a Persona</h2>
+                <p class="text-sm text-base-content/60">Choose the kind of conversation you want to practice.</p>
+            </div>
+
+            <div role="tablist" class="tabs tabs-box overflow-x-auto w-full flex-nowrap mb-4" aria-label="Persona category">
+                {{range .PersonaGroups}}
+                <button type="button" role="tab" class="tab whitespace-nowrap" @click="activeTab = '{{.Key}}'" :class="activeTab === '{{.Key}}' ? 'tab-active' : ''" :aria-selected="activeTab === '{{.Key}}'">{{.Title}}</button>
+                {{end}}
+            </div>
+
+            {{range .PersonaGroups}}
+            <section x-show="activeTab === '{{.Key}}'" x-cloak class="space-y-3">
+                <p class="text-sm text-base-content/60">{{.Description}}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {{range .Personas}}
+                    <div class="rounded-xl border border-base-300 bg-base-200 p-3 transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                        <label class="flex cursor-pointer items-start gap-3">
+                            <input type="radio" name="persona" value="{{.Id}}" class="radio radio-primary" required />
+                            <span class="min-w-0">
+                                <span class="block font-semibold">{{.Name}}</span>
+                                <span class="mt-2 flex flex-wrap gap-1">
+                                    <span class="badge badge-sm badge-outline">{{.BestFor}}</span>
+                                    <span class="badge badge-sm badge-neutral">{{.TextingHabit}}</span>
+                                </span>
+                            </span>
+                        </label>
+                        <button type="button"
+                                class="btn btn-xs btn-ghost text-info mt-2"
+                                data-name="{{.Name}}"
+                                data-profile="{{.PublicProfile}}"
+                                data-voice="{{.VoiceSample}}"
+                                data-pattern="{{.StablePattern}}"
+                                @click.stop.prevent="inspectedPersona = { ...$el.dataset }; $refs.personaModal.showModal()">Inspect</button>
+                    </div>
+                    {{end}}
+                </div>
+            </section>
+            {{end}}
+        </section>
+
+        <section>
+            <div class="mb-3">
+                <h2 class="text-xl font-semibold">3. Choose a Mode</h2>
+                <p class="text-sm text-base-content/60">Simulation feels natural; training adds coaching feedback as you go.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-start gap-3 rounded-xl border border-base-300 bg-base-200 p-4 cursor-pointer transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                    <input type="radio" name="mode" value="simulation" class="radio radio-primary mt-1" checked />
+                    <span><span class="block font-semibold">Simulation</span><span class="block text-sm text-base-content/60">Natural conversation practice</span></span>
+                </label>
+                <label class="flex items-start gap-3 rounded-xl border border-base-300 bg-base-200 p-4 cursor-pointer transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                    <input type="radio" name="mode" value="training" class="radio radio-primary mt-1" />
+                    <span><span class="block font-semibold">Training</span><span class="block text-sm text-base-content/60">Coaching feedback as you go</span></span>
+                </label>
+            </div>
+        </section>
+
+        <div id="error-msg" aria-live="polite"></div>
+        <div class="flex gap-3 pb-4">
+            <button type="submit" class="btn btn-primary flex-1 focus-visible:outline-2 focus-visible:outline-offset-2" :disabled="creating">
+                <span x-show="!creating">Start Session</span>
+                <span x-show="creating" x-cloak class="inline-flex items-center gap-2"><span class="loading loading-spinner loading-sm"></span>Creating Session…</span>
+            </button>
+            <a href="/dashboard" class="btn btn-outline focus-visible:outline-2 focus-visible:outline-offset-2">Cancel</a>
+        </div>
+    </form>
+
+    <dialog x-ref="personaModal" id="persona_modal" class="modal">
+        <div class="modal-box max-w-md">
+            <h3 class="text-lg font-bold" x-text="inspectedPersona?.name"></h3>
+            <p class="py-2 text-sm text-base-content/80" x-text="inspectedPersona?.profile"></p>
+            <template x-if="inspectedPersona?.pattern">
+                <div class="mt-2 text-xs bg-base-200 p-2 rounded">
+                    <strong>Typical Behavior:</strong> <span x-text="inspectedPersona?.pattern"></span>
+                </div>
+            </template>
+            <template x-if="inspectedPersona?.voice">
+                <div class="mt-2 text-xs italic bg-primary/10 text-primary p-3 rounded-lg">
+                    “<span x-text="inspectedPersona?.voice"></span>”
+                </div>
+            </template>
+            <div class="modal-action">
+                <form method="dialog"><button class="btn btn-sm">Close</button></form>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+</div>
+{{end}}

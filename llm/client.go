@@ -19,6 +19,10 @@ type Client struct {
 	HTTPClient *http.Client
 }
 
+// PersonaReplyMaxTokens caps persona reply and coach generations high enough
+// to avoid finish_reason="length" truncation while bounding runaway output.
+const PersonaReplyMaxTokens = 300
+
 type ChatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`

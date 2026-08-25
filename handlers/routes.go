@@ -71,6 +71,7 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.POST("/session/{id}/end", endSessionHandler(e.App, engine))
 		e.Router.GET("/session/{id}/poll", pollMessagesHandler(e.App))
 		e.Router.GET("/session/{id}/debrief", debriefPageHandler(e.App))
+		e.Router.POST("/session/{id}/generate-debrief", generateDebriefFromChatHandler(e.App, engine))
 		e.Router.POST("/session/{id}/debrief", generateDebriefHandler(e.App, engine))
 		e.Router.POST("/session/{id}/replay", replaySessionHandler(e.App, engine))
 		e.Router.POST("/session/{id}/archive", archiveSessionHandler(e.App, true))

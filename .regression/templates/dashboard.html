@@ -1,0 +1,168 @@
+{{define "content"}}
+<div class="max-w-6xl mx-auto space-y-8">
+    <div class="overflow-hidden rounded-[2rem] border border-base-300 bg-gradient-to-br from-base-200 via-base-100 to-base-200 shadow-xl">
+        <div class="grid gap-6 p-6 lg:grid-cols-[1.2fr_0.8fr] lg:p-8">
+            <div class="space-y-5">
+                <div class="inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-base-content/60">
+                    Student progress dashboard
+                </div>
+                <div>
+                    <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">How your texting is improving</h1>
+                    <p class="mt-3 max-w-2xl text-base-content/70">
+                        See what’s getting stronger, what still needs practice, and what drill to take on next.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <span class="badge badge-primary badge-lg">{{.TrendLabel}}</span>
+                    {{if .LatestOutcome}}
+                    <span class="badge badge-outline badge-lg">Latest result: {{if eq .LatestOutcome "success"}}Success{{else if eq .LatestOutcome "partial"}}Partial success{{else if eq .LatestOutcome "needs_work"}}Needs work{{else}}{{.LatestOutcome}}{{end}}</span>
+                    {{end}}
+                </div>
+
+                {{if .LatestObjective}}
+                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
+                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Current focus</div>
+                    <p class="mt-2 text-lg font-medium">{{.LatestObjective}}</p>
+                </div>
+                {{end}}
+
+                {{if .LatestCoachSummary}}
+                <div class="rounded-2xl border border-accent/20 bg-accent/10 p-4">
+                    <div class="text-xs uppercase tracking-[0.24em] text-accent">Latest coach note</div>
+                    <p class="mt-2 text-sm leading-6 text-base-content/80">{{.LatestCoachSummary}}</p>
+                    {{if .LatestReplay}}
+                    <p class="mt-3 text-sm text-base-content/70"><span class="font-semibold">Next drill:</span> {{.LatestReplay}}</p>
+                    {{end}}
+                </div>
+                {{end}}
+
+                <div class="flex flex-wrap gap-3">
+                    <a href="/session/new" class="btn btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Start a new practice conversation">New Session</a>
+                    <a href="#scenarios" class="btn btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="Jump to the list of available scenarios">Browse scenarios</a>
+                </div>
+            </div>
+
+            <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 border border-base-300 w-full">
+                <div class="stat">
+                    <div class="stat-title tooltip tooltip-bottom" data-tip="Total practice sessions in your recent log">Sessions logged</div>
+                    <div class="stat-value text-3xl">{{.TotalSessions}}</div>
+                    <div class="stat-desc">Recent practice runs in view</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions you have finished with End Session">Completed</div>
+                    <div class="stat-value text-3xl">{{.CompletedSessions}}</div>
+                    <div class="stat-desc">Finished practice sessions</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title tooltip tooltip-bottom" data-tip="Finished sessions as a percentage of all sessions">Completion rate</div>
+                    <div class="stat-value text-3xl text-success">{{.CompletionRate}}%</div>
+                    <div class="stat-desc">Finished out of total sessions</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title tooltip tooltip-bottom" data-tip="Sessions that already have a debrief report">Feedback coverage</div>
+                    <div class="stat-value text-3xl text-info">{{.FeedbackCoverage}}%</div>
+                    <div class="stat-desc">Sessions with a debrief</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-6">
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="card-title">Recent practice log</h2>
+                        <p class="text-base-content/60">Open the last few sessions or jump back into the debrief.</p>
+                    </div>
+                    <span class="badge badge-outline tooltip tooltip-left" data-tip="Sessions still in progress">{{.ActiveSessions}} active</span>
+                </div>
+                <div class="mt-4 space-y-3">
+                    {{if .Sessions}}
+                    {{range .Sessions}}
+                    <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="font-medium">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Session {{.Id}}{{end}}</div>
+                                {{if .PersonaName}}
+                                <div class="text-sm text-base-content/60">{{.PersonaName}}</div>
+                                {{end}}
+                            </div>
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <span class="badge badge-sm">{{.Mode}}</span>
+                                <span class="badge badge-sm badge-outline">{{.Status}}</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                            <a href="/session/{{.Id}}" class="btn btn-sm btn-primary min-h-[44px] tooltip tooltip-bottom" data-tip="Resume this conversation">Open chat</a>
+                            {{if eq .Status "completed"}}
+                            <a href="/session/{{.Id}}/debrief" class="btn btn-sm btn-outline min-h-[44px] tooltip tooltip-bottom" data-tip="View coaching feedback">Read feedback</a>
+                            {{end}}
+                        </div>
+                    </div>
+                    {{end}}
+                    {{else}}
+                    <div class="rounded-2xl border border-dashed border-base-300 bg-base-100 p-4 text-sm text-base-content/60">
+                        No sessions yet. Start a practice run and it will appear here.
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-base-200 shadow-sm" id="scenarios">
+            <div class="card-body">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="card-title">Next drills</h2>
+                        <p class="text-base-content/60">Pick the scenario that targets the skill you want to strengthen.</p>
+                    </div>
+                </div>
+                <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {{range .Scenarios}}
+                    <div class="rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-primary/30 transition-colors">
+                        <h3 class="font-semibold">{{.Name}}</h3>
+                        <p class="mt-2 text-sm text-base-content/60">{{.Description}}</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <span class="badge badge-sm">{{.Initiator}}</span>
+                            <span class="badge badge-sm badge-outline">Difficulty {{.Difficulty}}</span>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Improvement snapshot</h2>
+            <p class="text-base-content/60">A quick read on where the recent sessions are landing.</p>
+            <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
+                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Partial wins</div>
+                    <div class="mt-2 text-2xl font-semibold">{{.PartialCount}}</div>
+                    <p class="mt-1 text-sm text-base-content/60">Moments where the conversation stayed alive, but still needs polish.</p>
+                </div>
+                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
+                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Trend</div>
+                    <div class="mt-2 text-2xl font-semibold">{{.TrendLabel}}</div>
+                    <p class="mt-1 text-sm text-base-content/60">A plain-English read on the recent practice pattern.</p>
+                </div>
+                <div class="rounded-2xl bg-base-100 p-4 ring-1 ring-base-300">
+                    <div class="text-xs uppercase tracking-[0.24em] text-base-content/50">Latest result</div>
+                    <div class="mt-2 text-2xl font-semibold">
+                        {{if .LatestOutcome}}
+                            {{if eq .LatestOutcome "success"}}Success{{else if eq .LatestOutcome "partial"}}Partial success{{else if eq .LatestOutcome "needs_work"}}Needs work{{else}}{{.LatestOutcome}}{{end}}
+                        {{else}}
+                            No debrief yet
+                        {{end}}
+                    </div>
+                    <p class="mt-1 text-sm text-base-content/60">The newest completed session result in the log.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

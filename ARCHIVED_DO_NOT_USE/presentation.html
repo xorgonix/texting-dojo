@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texting with Intention — Presentation</title>
+    <meta name="description" content="A reveal.js slide deck introducing Texting with Intention, an AI-powered texting rehearsal app.">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.3/dist/reveal.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.3/dist/theme/black.css" id="theme">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5">
+    <style>
+        /* High-contrast, large-text overrides for projectors / shared screens */
+        section { color: #f9fafb !important; }
+        section h1, section h2, section h3, section h4 {
+            color: #ffffff !important;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        h1 { font-size: 2.6rem !important; line-height: 1.1; }
+        h2 { font-size: 2rem !important; line-height: 1.2; }
+        h3 { font-size: 1.6rem !important; }
+        p, li, td, th, div { color: #e5e7eb !important; font-size: 1.2rem !important; line-height: 1.5; }
+        .fragment { color: #f3f4f6 !important; }
+        .badge { font-size: 1rem !important; padding: 0.4rem 0.9rem !important; }
+        .small { font-size: 1rem !important; color: #d1d5db !important; }
+        code {
+            color: #93c5fd !important;
+            background: #1f2937 !important;
+            padding: 0.2rem 0.45rem !important;
+            border-radius: 0.3rem !important;
+            font-size: 1.05rem !important;
+        }
+        .stat-card {
+            background: #374151 !important;
+            border-radius: 0.75rem !important;
+            padding: 16px 24px !important;
+            margin: 6px !important;
+            text-align: center !important;
+            border: 1px solid #4b5563 !important;
+        }
+        .stat-value { font-size: 2.4rem !important; font-weight: 700; color: #ffffff !important; }
+        .stat-label { font-size: 0.85rem !important; color: #9ca3af !important; text-transform: uppercase !important; }
+        .scenario-card, .persona-card {
+            border-radius: 0.75rem !important;
+            padding: 16px !important;
+            border: 1px solid #4b5563 !important;
+            background: #1f2937 !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .scenario-card h4, .scenario-card div, .persona-card div { color: #f3f4f6 !important; }
+        .flow-arrow { font-size: 2.4rem !important; color: #9ca3af !important; margin: 0 12px !important; }
+        .center { text-align: center !important; }
+        .tag { display:inline-block; background:#38bdf8; color:#0f172a; border-radius:9999px; padding: 0.4rem 1.1rem; font-size:1rem !important; font-weight:600; margin: 2px; }
+        .tag-sim { background:#34d399; color:#064e35; }
+        .tag-train { background:#a78bfa; color:#26135d; }
+        hr { border: none; border-top: 1px solid #4b5563 !important; margin: 24px 0 !important; }
+        .table-wrap { overflow-x:auto; }
+        table { font-size: 1.05rem !important; }
+        th, td { color: #f9fafb !important; }
+        th { color: #cbd5e1 !important; }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.3/plugin/highlight/highlight.1.css">
+</head>
+<body>
+
+<div class="reveal">
+    <div class="slides">
+
+        <!-- Title Slide -->
+        <section>
+            <h1>Texting with Intention</h1>
+            <p style="font-size:1.4em; color:#6b7280">Practice before you hit send.</p>
+            <p style="margin-top:2em; font-size:0.9em; color:#9ca3af">An AI-powered communication rehearsal environment</p>
+            <p class="fragment fade-in" style="margin-top:3em; font-size:0.85em; color:#6b7280">A reveal.js presentation</p>
+        </section>
+
+        <!-- The Problem -->
+        <section>
+            <h2>The Problem</h2>
+            <p class="fragment">You only get <strong>one shot</strong> at a first-text message.</p>
+            <p class="fragment">Send the wrong thing — a boring opener, a delayed reply that lands flat, a tease that backfires — and the conversation can die before it begins.</p>
+            <ul>
+                <li class="fragment">Most people learn by <strong>doing</strong> — in the moment, with real stakes.</li>
+                <li class="fragment">That means <strong>missed connections</strong> and <strong>awkward moments</strong> that cost confidence.</li>
+            </ul>
+            <p class="fragment fade-in" style="margin-top:2em;">There's no practice space for texting. Until now.</p>
+        </section>
+
+        <!-- Why It Exists -->
+        <section>
+            <h2>Why It Exists</h2>
+            <p class="fragment">Real conversations matter. Texting is how we connect, date, collaborate, and resolve things.</p>
+            <p class="fragment">But the stakes are high and the feedback is silent. You never know why someone stopped replying.</p>
+            <div class="fragment">
+                <p style="margin-top:1.5em;">Texting with Intention is a rehearsal space — not a game, not a chatbot.</p>
+                <p>You practice specific scenarios with AI personas who behave like real people, then get coaching feedback on what worked and what didn't.</p>
+            </div>
+            <p class="fragment" style="margin-top:2em; color:#6b7280;">You rehearse before you hit send.</p>
+        </section>
+
+        <!-- Who Is It For -->
+        <section>
+            <h2>Who Is It For?</h2>
+            <div class="fragment">
+                <p><strong>Anyone who texts and wants to get better at it.</strong></p>
+                <ul style="margin-top:1em;">
+                    <li class="fragment">🧑‍💼 <strong>Professionals</strong> — rehearsing pitches, follow-ups, boundary-setting</li>
+                    <li class="fragment">🧑‍💻 <strong>Creators & writers</strong> — learning how characters speak through voice</li>
+                    <li class="fragment">🧑‍❤️‍💋‍♀️ <strong>Dating students</strong> — practicing openers, recovery, graceful exits</li>
+                    <li class="fragment">🧑‍🏫 <strong>Coaches & educators</strong> — training communication skills with feedback</li>
+                    <li class="fragment">🧑‍💼 <strong>Review board members</strong> — rehearsing presentations, evidence defense, critique</li>
+                </ul>
+            </div>
+            <p class="fragment fade-in" style="margin-top:2em;">It's for anyone who wishes they could <em>practice</em> the conversation before sending.</p>
+        </section>
+
+        <!-- The Core User Loop -->
+        <section>
+            <h2>The Core User Loop</h2>
+            <div class="center">
+                <div class="fragment">
+                    <span class="tag">1</span> User signs in
+                </div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="fragment">
+                    <span class="tag">2</span> chooses a scenario
+                </div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="fragment">
+                    <span class="tag">3</span> chooses a persona
+                </div>
+            </div>
+            <div class="center">
+                <span class="flow-arrow">v</span>
+            </div>
+            <div class="fragment">
+                <span class="tag">4</span> practices texting <span class="flow-arrow">&rarr;</span>
+                <span class="tag">5</span> persona responds realistically <span class="flow-arrow">&rarr;</span>
+                <span class="tag">6</span> system stores the conversation
+            </div>
+            <div class="center">
+                <span class="flow-arrow">v</span>
+            </div>
+            <div class="fragment">
+                <span class="tag">7</span> user receives a coaching debrief
+            </div>
+            <p class="fragment fade-in" style="margin-top:2em; color:#6b7280;">"The conversation only happens in practice."</p>
+        </section>
+
+        <!-- The Inner Loop: One Turn -->
+        <section>
+            <h2>What Happens In One Turn</h2>
+            <div style="display:flex; gap:24px; flex-wrap:wrap; justify-content:center;">
+                <div class="fragment" style="text-align:center;">
+                    <div class="chat-bubble-user" style="padding:12px; border-radius:1rem; margin-bottom:8px; display:inline-block;">
+                        Your message
+                    </div>
+                </div>
+                <div class="fragment" style="text-align:center;">
+                    <span class="flow-arrow" style="transform:rotate(0); display:inline-block;">→</span>
+                </div>
+                <div class="fragment" style="text-align:center;">
+                    <div style="background:#f3f4f6; border-radius:1rem; padding:10px 14px; display:inline-block; font-size:0.8em; color:#6b7280;">
+                        Analysis: <br/>state_delta, score, perception
+                    </div>
+                </div>
+                <div class="fragment" style="text-align:center;">
+                    <span class="flow-arrow">→</span>
+                </div>
+                <div class="fragment" style="text-align:center;">
+                    <div class="chat-bubble-persona" style="padding:12px; border-radius:1rem; margin-bottom:8px; display:inline-block;">
+                        Persona's reply
+                    </div>
+                </div>
+            </div>
+            <p class="fragment fade-in" style="margin-top:1.5em; font-size:0.85em; color:#6b7280;">
+                Each message updates hidden persona state (trust, comfort, warmth, irritation…) — <br/>
+                so the persona remembers how you made them feel across the whole conversation.
+            </p>
+        </section>
+
+        <!-- Dashboard Overview -->
+        <section>
+            <h2>The Dashboard</h2>
+            <p class="fragment">Your coaching center — at a glance.</p>
+            <div class="fragment">
+                <div class="stat-card"><div class="stat-value">12</div><div class="stat-label">Sessions logged</div></div>
+                <div class="stat-card"><div class="stat-value">8</div><div class="stat-label">Completed</div></div>
+                <div class="stat-card"><div class="stat-value">67%</div><div class="stat-label">Completion rate</div></div>
+                <div class="stat-card"><div class="stat-value">75%</div><div class="stat-label">Feedback coverage</div></div>
+            </div>
+            <div class="fragment" style="margin-top:1.5em;">
+                <p>Below the stats: your <strong>Recent practice log</strong> and the <strong>Next drills</strong> grid.</p>
+            </div>
+        </section>
+
+        <!-- Starting a Session -->
+        <section>
+            <h2>Starting a Session</h2>
+            <p class="fragment">Three choices. Each has a tooltip and hover explanation.</p>
+            <ol style="margin-top:1.5em; font-size:1.1em;">
+                <li class="fragment">🔹 <strong>Scenario</strong> — what situation will you practice?</li>
+                <li class="fragment">🔹 <strong>Persona</strong> — who will you be texting?</li>
+                <li class="fragment">🔹 <strong>Mode</strong> — Simulation or Training?</li>
+            </ol>
+            <p class="fragment" style="margin-top:1.5em;">
+                Hover any heading for an inline tooltip. Click <strong>Start Session</strong> — or <strong>Cancel</strong> to go back.
+            </p>
+            <p class="small fragment" style="margin-top:1em;">Every page has a Help link in the navbar.</p>
+        </section>
+
+        <!-- Persona Lineup -->
+        <section>
+            <h2>The Persona Lineup</h2>
+            <p class="fragment">18 personas across three groups. Each has a stable pattern and human quirks.</p>
+
+            <!-- Dating -->
+            <div class="fragment" style="margin-top:2em;">
+                <h3 style="color:#059669;">💌 Dating Practice (8)</h3>
+                <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:10px; font-size:0.85em;" class="center">
+                    <div class="scenario-card">Emma — fast, warm, emoji</div>
+                    <div class="scenario-card">Lena — slow, thoughtful</div>
+                    <div class="scenario-card">Zoe — dry wit, sharp</div>
+                    <div class="scenario-card">Riley — high-energy, bursty</div>
+                    <div class="scenario-card">Maya — measured, cautious</div>
+                    <div class="scenario-card">Nora — brief, introvert</div>
+                    <div class="scenario-card">Tessa — skeptical, testing</div>
+                    <div class="scenario-card">Brooke — hot-cold, inconsistent</div>
+                </div>
+            </div>
+
+            <!-- Review Board -->
+            <div class="fragment">
+                <h3 style="color:#7c3aed; margin-top:1.5em;">📋 Review Board (5)</h3>
+                <div style="display:grid; grid-template-columns: repeat(5,1fr); gap:10px; font-size:0.85em;" class="center">
+                    <div class="scenario-card">Asha — Chair, focused</div>
+                    <div class="scenario-card">Priya — asks for evidence</div>
+                    <div class="scenario-card">Becca — supportive, sharpens</div>
+                    <div class="scenario-card">Dana — risk focus</div>
+                    <div class="scenario-card">Morgan — process focus</div>
+                </div>
+            </div>
+
+            <!-- Editors -->
+            <div class="fragment">
+                <h3 style="color:#dc2626; margin-top:1.5em;">📝 Editor (3)</h3>
+                <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:10px; font-size:0.85em;" class="center">
+                    <div class="scenario-card">Dev Editor — big picture</div>
+                    <div class="scenario-card">Line Editor — rhythm & voice</div>
+                    <div class="scenario-card">Copy Editor — polish & clarity</div>
+                </div>
+            </div>
+
+            <p class="small fragment" style="margin-top:1em;">Each persona card is hoverable — shows their <strong>voice sample</strong>, <strong>stable pattern</strong>, and <strong>best-for</strong> label.</p>
+        </section>
+
+        <!-- Persona Personality Detail -->
+        <section>
+            <h2>Persona Personality — Example: Tessa</h2>
+            <div class="fragment">
+                <div class="scenario-card">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div>
+                            <div class="font-semibold">Tessa — "App-Fatigued Skeptic"</div>
+                            <div class="badge badge-xs badge-outline">Mixed signals</div>
+                            <div class="badge badge-xs badge-outline">Difficult</div>
+                        </div>
+                    </div>
+                    <p class="small" style="margin-top:8px;">
+                        "Skeptical, a little tired of the whole thing... respects someone who can take a little heat."
+                    </p>
+                    <p class="small" style="margin-top:8px;">
+                        <strong>Stable pattern:</strong> Tests whether you're generic or paying attention. Warms up to specifics.<br/>
+                        <strong>Voice:</strong> "okay but that is exactly the kind of message i'm talking about"<br/>
+                        <strong>Boundaries:</strong> Won't tolerate generic messages, won't fake interest, may disengage without warning.
+                    </p>
+                </div>
+            </div>
+            <p class="fragment fade-in" style="margin-top:1.5em; color:#6b7280;">Personas keep a <strong>hidden state</strong> (trust, comfort, irritation, warmth, etc.) that updates with every message — so they remember how you made them feel.</p>
+        </section>
+
+        <!-- Scenarios -->
+        <section>
+            <h2>Scenarios — 12 Situations</h2>
+            <p class="fragment">Each scenario is a specific texting situation with a clear objective, success conditions, and failure conditions.</p>
+            <div class="scenario-grid">
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Start from a weak opener</div>
+                    <div class="small">Difficulty 4</div>
+                </div>
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Recover from a dry response</div>
+                    <div class="small">Difficulty 7</div>
+                </div>
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Handle mixed signals</div>
+                    <div class="small">Difficulty 8</div>
+                </div>
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Exit gracefully</div>
+                    <div class="small">Difficulty 6</div>
+                </div>
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Deal with skepticism</div>
+                    <div class="small">Difficulty 7</div>
+                </div>
+                <div class="fragment scenario-card">
+                    <div class="font-semibold">Move to invitation</div>
+                    <div class="small">Difficulty 6</div>
+                </div>
+            </div>
+            <p class="small fragment" style="margin-top:1em;">Each scenario shows: the initiator, your objective, starting context, and success/failure conditions. The debrief checks whether you hit the success condition.</p>
+        </section>
+
+        <!-- Modes -->
+        <section>
+            <h2>Modes: How You Practice</h2>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:2em;">
+                <div class="fragment scenario-card">
+                    <h3 style="color:#059669;">🟢 Simulation</h3>
+                    <p style="font-size:0.9em;">A natural, uninterrupted conversation. The persona just texts you like a real person would.</p>
+                    <ul class="small">
+                        <li>No inline coaching</li>
+                        <li>Feedback from debrief only</li>
+                        <li>Free rehearsal</li>
+                    </ul>
+                    <span class="tag tag-sim">Rehearsal</span>
+                </div>
+                <div class="fragment scenario-card">
+                    <h3 style="color:#7c3aed;">🟣 Training</h3>
+                    <p style="font-size:0.9em;">Same behavior, but the system adds coaching notes as you go. The debrief digs deeper into specific moments.</p>
+                    <ul class="small">
+                        <li>Inline coaching notes</li>
+                        <li>Deeper debrief</li>
+                        <li>Learn while you practice</li>
+                    </ul>
+                    <span class="tag tag-train">Coaching</span>
+                </div>
+            </div>
+            <p class="small fragment" style="margin-top:1.5em;">Both modes store the same conversation and produce the same debrief — just different levels of in-conversation feedback.</p>
+        </section>
+
+        <!-- Chat Room Demo -->
+        <section>
+            <h2>The Chat Room</h2>
+            <p class="fragment">This is where the practice lives.</p>
+            <div class="fragment">
+                <div style="border:1px solid #e5e7eb; border-radius:0.75rem; padding:16px; max-width:500px; margin:0 auto; background:white; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+                    <div class="center" style="font-size:0.8em; color:#6b7280; margin-bottom:12px;">
+                        Scenario with <strong>Brooke</strong> (Hot-and-cold persona) · Training mode
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="text-align:right;">
+                            <div class="chat-bubble-user" style="display:inline-block; padding:10px 14px; border-radius:1rem;">
+                                Hey! How's your day going?
+                            </div>
+                        </div>
+                        <div style="text-align:left;">
+                            <div class="chat-bubble-persona" style="display:inline-block; padding:10px 14px; border-radius:1rem;">
+                                Fine. You?
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="chat-bubble-user" style="display:inline-block; padding:10px 14px; border-radius:1rem;">
+                                Same old! Mind if I steal 30 seconds to ask about...
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px; font-size:0.75em; color:#9ca3af;">
+                        ─ Persona is thinking (≈3s) ─<br/>
+                        Poll checks every 10s for delayed follow-ups
+                    </div>
+                </div>
+            </div>
+            <p class="small fragment" style="margin-top:1.5em;">
+                <span class="tag">You</span> = blue bubbles (right). <span class="tag">Persona</span> = neutral bubbles (left). Hover any button for a tooltip.
+            </p>
+        </section>
+
+        <!-- Chat Navigation -->
+        <section>
+            <h2>Navigating From a Session</h2>
+            <p class="fragment">Every chat page has three buttons in the header — each with a tooltip:</p>
+            <div class="fragment" style="margin-top:2em;">
+                <span class="tag">Dashboard</span> — leaves the session (saves progress), returns to dashboard.
+            </div>
+            <div class="fragment">
+                <span class="tag" style="background:#0ea5e9;">Debrief</span> — opens or generates coaching feedback.
+            </div>
+            <div class="fragment">
+                <span class="tag">End Session</span> — marks the session complete (prompts for confirmation).
+            </div>
+            <p class="small fragment" style="margin-top:1.5em; color:#6b7280;">
+                Plus: the <strong>navbar</strong> at the top always has a logo link back to the dashboard, and a user dropdown with New Session, Help, and Logout.
+            </p>
+        </section>
+
+        <!-- Debrief -->
+        <section>
+            <h2>The Coaching Debrief</h2>
+            <p class="fragment">After ending a session, you get a structured coaching report.</p>
+            <div class="fragment" style="margin-top:2em;">
+                <div class="stat-card" style="font-size:1.1em;">
+                    <div class="badge badge-success badge-lg">Success</div>
+                </div>
+            </div>
+            <div class="fragment" style="margin-top:1em; display:grid; gap:12px;">
+                <div class="scenario-card">
+                    <strong>Coach Summary:</strong> "You matched their energy and asked a follow-up that showed genuine attention..."
+                </div>
+                <div class="scenario-card">
+                    <strong>Persona's Perspective:</strong> "They seemed interested but cautious. I wanted to see if they'd keep the conversation two-sided."
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="scenario-card">
+                        <strong style="color:#059669;">Strengths</strong>
+                        <ul class="small" style="margin:0; padding-left:18px;">
+                            <li>Kept it light and engaging</li>
+                            <li>Asked a genuine follow-up</li>
+                        </ul>
+                    </div>
+                    <div class="scenario-card">
+                        <strong style="color:#dc2626;">Areas for Improvement</strong>
+                        <ul class="small" style="margin:0; padding-left:18px;">
+                            <li>Suggested nothing specific</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="scenario-card">
+                    <strong>What to Practice Next:</strong> "Move from banter to invitation — suggest a specific meetup plan."
+                </div>
+            </div>
+            <p class="small fragment" style="margin-top:1em; color:#6b7280;">Back to Chat · Dashboard · (New drill recommended at top of dashboard)</p>
+        </section>
+
+        <!-- Help System -->
+        <section>
+            <h2>Built-In Help System</h2>
+            <div class="fragment">
+                <p><strong>1. Tooltips</strong> — Hover anything. Buttons, stat cards, persona cards, section headers. Instant inline explanation without leaving your flow.</p>
+            </div>
+            <div class="fragment">
+                <p><strong>2. Help page</strong> (/help) — A full user manual with:</p>
+                <ul class="small" style="margin-top:0.5em;">
+                    <li>Clickable table of contents</li>
+                    <li>Quick start guide</li>
+                    <li>Dashboard walkthrough</li>
+                    <li>All personas and scenarios explained</li>
+                    <li>Mode comparison</li>
+                    <li>Troubleshooting FAQ (collapsible accordions)</li>
+                </ul>
+            </div>
+            <div class="fragment">
+                <p><strong>3. Navbar</strong> — The Help link is always visible in the top-right.</p>
+            </div>
+            <div class="fragment">
+                <p><strong>4. Success pages</strong> — After login or register, you see an explicit confirmation ("Account Created" / "Welcome Back") before you continue.</p>
+            </div>
+            <p class="small fragment fade-in" style="margin-top:1.5em; color:#6b7280;">No manuals to read. Help is contextual and always one hover or click away.</p>
+        </section>
+
+        <!-- Error Visibility -->
+        <section>
+            <h2>Transparent Errors</h2>
+            <p class="fragment">You never get left wondering "what happened?" — errors are always visible and logged.</p>
+            <ul style="margin-top:1.5em;">
+                <li class="fragment">⛔ <strong>On-screen alerts</strong> — every error renders as a colored <span class="badge badge-error">alert</span> right where it matters (login form, chat, debrief).</li>
+                <li class="fragment">📝 <strong>Server logs</strong> — all errors print to the terminal in structured JSON, so you can see exactly what failed.</li>
+                <li class="fragment">💻 <strong>LLM health check</strong> — on startup, the app checks the AI backend and prints OK or FAILED with the reason.</li>
+            </ul>
+            <p class="small fragment" style="margin-top:1.5em; color:#6b7280;">The philosophy: no silent failures. If something breaks, you know immediately.</p>
+        </section>
+
+        <!-- Tech Stack -->
+        <section>
+            <h2>Under the Hood</h2>
+            <div class="fragment" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div>
+                    <h3 style="color:#2563eb;">Web</h3>
+                    <ul class="small" style="margin:0;">
+                        <li>Go templates + HTMX</li>
+                        <li>Alpine.js (small UI behaviors)</li>
+                        <li>DaisyUI v5 + Tailwind CSS 4 (via CDN)</li>
+                        <li>Server-side rendering</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 style="color:#7c3aed;">Backend</h3>
+                    <ul class="small" style="margin:0;">
+                        <li>PocketBase (auth + SQLite database)</li>
+                        <li>PocketFlowGo (node-based workflow engine)</li>
+                        <li>OpenAI-compatible LLM API</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="fragment" style="margin-top:1.5em; background:#f3f4f6; border-radius:0.5rem; padding:12px; font-family:monospace; font-size:0.8em;">
+                go run . serve --http=127.0.0.1:8090
+            </div>
+        </section>
+
+        <!-- Architecture Flow -->
+        <section>
+            <h2>How a Message Flows Through</h2>
+            <div class="center" style="font-size:0.9em;">
+                <div class="fragment">User submits message →</div>
+                <div class="fragment">PocketFlowGo flow starts</div>
+                <div class="flow-arrow">↓</div>
+                <div class="fragment" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                    <span class="tag">Load context</span>
+                    <span class="tag">Save user msg</span>
+                    <span class="tag">Analyze</span>
+                    <span class="tag">Generate reply</span>
+                    <span class="tag">Save persona reply</span>
+                    <span class="tag">Schedule follow-up</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="fragment" style="color:#059669;">Persona bubble shown to user ✨</div>
+            </div>
+            <p class="small fragment fade-in" style="margin-top:1.5em; color:#6b7280;">If the LLM fails at any node, the error surfaces immediately on the chat page and the server log.</p>
+        </section>
+
+        <!-- Success Pages -->
+        <section>
+            <h2>Account Flow</h2>
+            <div class="fragment">
+                <div class="scenario-card">
+                    <div class="center">
+                        <span style="font-size:2.5rem;">✓</span>
+                    </div>
+                    <h3>Account Created</h3>
+                    <p class="small">You are now logged in.</p>
+                    <p class="small">Taking you to your dashboard...</p>
+                    <a href="/dashboard" class="btn btn-primary btn-sm">Go to Dashboard</a>
+                </div>
+            </div>
+            <div class="fragment" style="margin-top:1em;">
+                <div class="scenario-card">
+                    <div class="center">
+                        <span style="font-size:2.5rem;">✓</span>
+                    </div>
+                    <h3>Welcome Back</h3>
+                    <p class="small">You are now logged in.</p>
+                    <p class="small">Taking you to your dashboard...</p>
+                    <a href="/dashboard" class="btn btn-primary btn-sm">Go to Dashboard</a>
+                </div>
+            </div>
+            <p class="small fragment" style="margin-top:1.5em; color:#6b7280;">Login & register are full-page POST + redirect. Errors show inline. No HTMX dependency — works even with JS disabled.</p>
+        </section>
+
+        <!-- Key Benefits -->
+        <section>
+            <h2>Key Benefits</h2>
+            <ul style="font-size:1.1em;">
+                <li class="fragment">🎯 <strong>Specific scenarios</strong> — practice real texting situations, not abstract roleplay.</li>
+                <li class="fragment">🧠 <strong>Hidden state</strong> — personas remember how you made them feel across the whole conversation.</li>
+                <li class="fragment">📊 <strong>Coached feedback</strong> — get a structured debrief after every session.</li>
+                <li class="fragment">👥 <strong>Living personas</strong> — 18 distinct characters, not generic bots.</li>
+                <li class="fragment">⚡ <strong>Delayed follow-ups</strong> — personas can wait and reply later, like real humans.</li>
+                <li class="fragment">🆘 <strong>Built-in help</strong> — tooltips, a help page, and transparent errors everywhere.</li>
+            </ul>
+        </section>
+
+        <!-- Thank You -->
+        <section>
+            <h2>Questions?</h2>
+            <div style="margin-top:2em;">
+                <p><strong>Texting with Intention</strong></p>
+                <p class="small">Practice before you hit send.</p>
+            </div>
+            <p class="small" style="margin-top:2em; color:#6b7280;">
+                Full in-app documentation: <code>/help</code><br/>
+                Downloadable manual: <code>USER_MANUAL.md</code>
+            </p>
+        </section>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.3/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.3/plugin/highlight/highlight.js"></script>
+    <script>
+    Reveal.initialize({
+        hash: true,
+        plugins: [ RevealHighlight ],
+        slide: 'fade',
+        transition: 'slide',
+        transitionSpeed: 'fast',
+        navigationMode: 'linear',
+        width: 1400,
+        height: 900,
+        margin: 0.05,
+    });
+    </script>
+
+</body>
+</html>

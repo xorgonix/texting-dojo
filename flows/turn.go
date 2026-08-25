@@ -44,6 +44,7 @@ func TextingTurn(app core.App, engine *llm.PersonaEngine, sessionId, userId, con
 		return turnResultFromShared(shared), err
 	}
 	result := turnResultFromShared(shared)
+	nodes.MaybeRefreshMemoriesAsync(app, engine, sessionId)
 	debuglog.Printf("flow: texting turn completed session_id=%s duration=%s reply_chars=%d", sessionId, time.Since(started).Round(time.Millisecond), len(result.PersonaReply))
 	return result, nil
 }

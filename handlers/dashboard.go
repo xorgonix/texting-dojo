@@ -102,7 +102,7 @@ func loadDashboardData(app core.App, user *core.Record, showArchived bool) *Dash
 		debriefRecords, debriefErr := app.FindRecordsByFilter(
 			"debriefs",
 			"session = {:sessionId}",
-			"-created",
+			"id",
 			1, 0,
 			map[string]any{"sessionId": r.Id},
 		)

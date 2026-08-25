@@ -39,6 +39,20 @@ type PersonaResponse struct {
 	ScheduledDelay int          `json:"scheduled_delay_minutes"`
 }
 
+type PersonaMemory struct {
+	KnownFacts        []string `json:"known_facts"`
+	OpenLoops         []string `json:"open_loops"`
+	ObservedPatterns  []string `json:"observed_patterns"`
+	PersonaPerception string   `json:"persona_perception"`
+}
+
+func (m *PersonaMemory) HasContent() bool {
+	if m == nil {
+		return false
+	}
+	return len(m.KnownFacts) > 0 || len(m.OpenLoops) > 0 || len(m.ObservedPatterns) > 0 || m.PersonaPerception != ""
+}
+
 type PersonaConfig struct {
 	Name            string
 	PersonalityType string
@@ -49,6 +63,7 @@ type PersonaConfig struct {
 	Boundaries      []string
 	StartingState   PersonaState
 	ResponsePolicy  string
+	Memory          *PersonaMemory
 }
 
 type ConversationMessage struct {

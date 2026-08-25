@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"texting-dojo/llm"
@@ -206,6 +207,9 @@ func BuildPracticeContext(app core.App, session *core.Record, persona *core.Reco
 		medium = "text_message"
 	}
 
+	personaConfig := BuildPersonaConfig(persona, currentState)
+	personaConfig.Memory = LoadPersonaMemory(app, session)
+
 	return PracticeContext{
 		Session:       session,
 		Persona:       persona,
@@ -213,13 +217,68 @@ func BuildPracticeContext(app core.App, session *core.Record, persona *core.Reco
 		History:       history,
 		Boundaries:    ParseBoundaries(persona),
 		CurrentState:  currentState,
-		PersonaConfig: BuildPersonaConfig(persona, currentState),
+		PersonaConfig: personaConfig,
 		ScenarioName:  scenarioName,
 		ScenarioDesc:  scenarioDesc,
 		Objective:     objective,
 		StartingCtx:   startingCtx,
 		Medium:        medium,
 	}, nil
+}
+
+// LoadPersonaMemory hydrates what the persona knows about the user for prompt
+// injection. Session-scoped memory supplies facts, open loops, and perception;
+// cross-session persona memory contributes observed patterns and a fallback
+// summary when no session perception exists yet.
+func LoadPersonaMemory(app core.App, session *core.Record) *llm.PersonaMemory {
+	memory := &llm.PersonaMemory{}
+
+	if records, err := app.FindRecordsByFilter(
+		"session_memories",
+		"session = {:sessionId}",
+		"-last_updated_sequence",
+		1, 0,
+		map[string]any{"sessionId": session.Id},
+	); err == nil && len(records) > 0 {
+		r := records[0]
+		memory.KnownFacts = ParseJSONStringSlice(r.GetString("known_facts_json"))
+		memory.OpenLoops = ParseJSONStringSlice(r.GetString("open_loops_json"))
+		memory.ObservedPatterns = ParseJSONStringSlice(r.GetString("user_patterns_json"))
+		memory.PersonaPerception = strings.TrimSpace(r.GetString("persona_perception_md"))
+	}
+
+	if session.GetString("user") != "" {
+		if records, err := app.FindRecordsByFilter(
+			"persona_user_memories",
+			"user = {:userId} && persona = {:personaId}",
+			"-confidence",
+			1, 0,
+			map[string]any{"userId": session.GetString("user"), "personaId": session.GetString("persona")},
+		); err == nil && len(records) > 0 {
+			r := records[0]
+			for _, pattern := range ParseJSONStringSlice(r.GetString("observed_patterns_json")) {
+				if !slices.Contains(memory.ObservedPatterns, pattern) {
+					memory.ObservedPatterns = append(memory.ObservedPatterns, pattern)
+				}
+			}
+			if memory.PersonaPerception == "" {
+				memory.PersonaPerception = strings.TrimSpace(r.GetString("summary_md"))
+			}
+		}
+	}
+
+	return memory
+}
+
+func ParseJSONStringSlice(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	var values []string
+	if err := json.Unmarshal([]byte(raw), &values); err != nil {
+		return nil
+	}
+	return values
 }
 
 func BuildSessionTurnState(app core.App, sessionId string, userId string, requireOwnership bool) (TurnState, error) {

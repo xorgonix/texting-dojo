@@ -1,0 +1,10 @@
+2026/08/19 12:38:43 DEBUG: startup: loaded config.json
+2026/08/19 12:38:43 DEBUG: startup: creating PocketBase application
+2026/08/19 12:38:43 DEBUG: startup: templates loaded
+2026/08/19 12:38:43 LLM config: base=http://10.101.87.238:1234 model=gemma-4-12b-it-aeon-abliterated-k4 timeout=60s
+2026/08/19 12:38:43 DEBUG: llm: health check started base=http://10.101.87.238:1234
+2026/08/19 12:39:04 DEBUG: llm: health check failed base=http://10.101.87.238:1234 duration=21.047s error=Get "http://10.101.87.238:1234/v1/models": dial tcp 10.101.87.238:1234: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.
+2026/08/19 12:39:04 LLM health check FAILED: LLM unreachable at http://10.101.87.238:1234: Get "http://10.101.87.238:1234/v1/models": dial tcp 10.101.87.238:1234: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.
+2026/08/19 12:39:04 Scheduler started
+2026/08/19 12:39:04 DEBUG: startup: services and routes registered
+2026/08/19 12:39:04 Open Texting Dojo: http://10.222.190.35:8090

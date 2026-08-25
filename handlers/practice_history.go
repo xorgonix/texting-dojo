@@ -70,7 +70,7 @@ func reviewsPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 		reviews := make([]ReviewListItem, 0)
 		for _, session := range sessions {
-			debriefs, debriefErr := app.FindRecordsByFilter("debriefs", "session = {:sessionId}", "-created", 1, 0, map[string]any{"sessionId": session.Id})
+			debriefs, debriefErr := app.FindRecordsByFilter("debriefs", "session = {:sessionId}", "id", 1, 0, map[string]any{"sessionId": session.Id})
 			if debriefErr != nil || len(debriefs) == 0 {
 				continue
 			}

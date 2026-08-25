@@ -15,6 +15,9 @@ pb_migrations/
 *.test
 *.out
 vendor/
+.gocache/
+.gocache2/
+.gocache3/
 
 # Local dependencies (use go mod replace for development)
 PocketFlowGo-main/

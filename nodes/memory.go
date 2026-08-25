@@ -3,12 +3,22 @@ package nodes
 import (
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
+	"texting-dojo/internal/debuglog"
 	"texting-dojo/llm"
 
 	"github.com/pocketbase/pocketbase/core"
 )
+
+// MemoryIndexingCadence controls how often (in conversation turns) background
+// memory indexing runs during an active session.
+const MemoryIndexingCadence = 5
+
+// memoryLocks serializes background memory jobs per session so rapid messages
+// cannot overlap LLM indexing work on the same conversation.
+var memoryLocks sync.Map
 
 func ScheduleFollowUp(app core.App, sessionId, personaId, messageType, content string, delayMinutes int) (*core.Record, error) {
 	col, err := app.FindCollectionByNameOrId("scheduled_messages")
@@ -28,6 +38,52 @@ func ScheduleFollowUp(app core.App, sessionId, personaId, messageType, content s
 		return nil, err
 	}
 	return record, nil
+}
+
+func SessionTurnCount(app core.App, sessionId string) (int, error) {
+	records, err := app.FindRecordsByFilter(
+		"messages",
+		"session = {:sessionId} && speaker = 'user'",
+		"sequence",
+		0, 0,
+		map[string]any{"sessionId": sessionId},
+	)
+	if err != nil {
+		return 0, err
+	}
+	return len(records), nil
+}
+
+// MaybeRefreshMemoriesAsync triggers background memory indexing every
+// MemoryIndexingCadence user turns without delaying the HTTP response.
+func MaybeRefreshMemoriesAsync(app core.App, engine *llm.PersonaEngine, sessionId string) {
+	turns, err := SessionTurnCount(app, sessionId)
+	if err != nil {
+		debuglog.Printf("memory: cadence check failed session_id=%s error=%v", sessionId, err)
+		return
+	}
+	if turns == 0 || turns%MemoryIndexingCadence != 0 {
+		return
+	}
+	go func() {
+		if err := RefreshMemories(app, engine, sessionId); err != nil {
+			debuglog.Printf("memory: mid-session refresh failed session_id=%s turns=%d error=%v", sessionId, turns, err)
+		}
+	}()
+}
+
+// RefreshMemories runs both memory updates under a per-session lock so
+// concurrent turns cannot run overlapping indexing jobs for the same session.
+func RefreshMemories(app core.App, engine *llm.PersonaEngine, sessionId string) error {
+	lockAny, _ := memoryLocks.LoadOrStore(sessionId, &sync.Mutex{})
+	lock := lockAny.(*sync.Mutex)
+	lock.Lock()
+	defer lock.Unlock()
+
+	if err := UpdateSessionMemory(app, engine, sessionId); err != nil {
+		return err
+	}
+	return UpdatePersonaUserMemory(app, engine, sessionId)
 }
 
 func UpdateSessionMemory(app core.App, engine *llm.PersonaEngine, sessionId string) error {
@@ -62,8 +118,28 @@ func UpdateSessionMemory(app core.App, engine *llm.PersonaEngine, sessionId stri
 	events, _ := result["memory_events"].([]any)
 
 	col, _ := app.FindCollectionByNameOrId("session_memories")
-	record := core.NewRecord(col)
-	record.Set("session", sessionId)
+	existingRecords, _ := app.FindRecordsByFilter(
+		"session_memories",
+		"session = {:sessionId}",
+		"-last_updated_sequence",
+		1, 0,
+		map[string]any{"sessionId": sessionId},
+	)
+
+	// Concurrency guard: another indexing job already persisted a newer
+	// snapshot of this conversation, so this one is stale.
+	if len(existingRecords) > 0 && existingRecords[0].GetInt("last_updated_sequence") >= len(history) {
+		debuglog.Printf("memory: skipping stale session memory write session_id=%s last_updated_sequence=%d history=%d", sessionId, existingRecords[0].GetInt("last_updated_sequence"), len(history))
+		return nil
+	}
+
+	var record *core.Record
+	if len(existingRecords) > 0 {
+		record = existingRecords[0]
+	} else {
+		record = core.NewRecord(col)
+		record.Set("session", sessionId)
+	}
 	record.Set("summary_md", summary)
 	record.Set("persona_perception_md", perception)
 	record.Set("last_updated_sequence", len(history))
@@ -170,9 +246,14 @@ func UpdatePersonaUserMemory(app core.App, engine *llm.PersonaEngine, sessionId 
 	issues, _ := result["recurring_issues"].([]any)
 
 	col, _ := app.FindCollectionByNameOrId("persona_user_memories")
-	record := core.NewRecord(col)
-	record.Set("user", userId)
-	record.Set("persona", personaId)
+	var record *core.Record
+	if len(existingRecords) > 0 {
+		record = existingRecords[0]
+	} else {
+		record = core.NewRecord(col)
+		record.Set("user", userId)
+		record.Set("persona", personaId)
+	}
 	record.Set("memory_scope", "persona")
 	record.Set("summary_md", summary)
 	record.Set("confidence", 7)

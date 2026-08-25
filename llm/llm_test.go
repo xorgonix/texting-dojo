@@ -29,6 +29,51 @@ func TestBuildPersonaSystemPrompt(t *testing.T) {
 	}
 }
 
+func TestBuildPersonaSystemPromptIncludesMemorySection(t *testing.T) {
+	config := PersonaConfig{
+		Name:            "Emma",
+		PersonalityType: "Warm",
+		PublicProfile:   "Friendly and upbeat",
+		Memory: &PersonaMemory{
+			KnownFacts:        []string{"Works as a nurse"},
+			OpenLoops:         []string{"Promised a hiking photo"},
+			ObservedPatterns:  []string{"Asks good follow-up questions"},
+			PersonaPerception: "Warming up, still cautious",
+		},
+	}
+	prompt := BuildPersonaSystemPrompt(config, "First Date", "You just matched", "Be yourself", "Fresh match", "text_message")
+
+	for _, want := range []string{
+		"## What You Know About This Person",
+		"- Works as a nurse",
+		"- Promised a hiking photo",
+		"- Asks good follow-up questions",
+		"Your Private Impression: Warming up, still cautious",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("system prompt missing memory content %q", want)
+		}
+	}
+
+	noMemoryConfig := config
+	noMemoryConfig.Memory = nil
+	bare := BuildPersonaSystemPrompt(noMemoryConfig, "First Date", "You just matched", "Be yourself", "Fresh match", "text_message")
+	if strings.Contains(bare, "What You Know About This Person") {
+		t.Error("system prompt rendered memory section without memory")
+	}
+}
+
+func TestBuildPersonaReplyPromptSuppressesPreamble(t *testing.T) {
+	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
+	prompt := BuildPersonaReplyPrompt(PersonaConfig{Name: "Emma"}, PersonaState{Engagement: 7, Warmth: 8}, history, "Hey!")
+	if !strings.Contains(prompt, "CRITICAL RULE") || !strings.Contains(prompt, "conversational preamble") {
+		t.Error("reply prompt missing preamble suppression rule")
+	}
+	if !strings.Contains(BuildPersonaSystemPrompt(PersonaConfig{Name: "Emma", PublicProfile: "x"}, "S", "D", "", "", "text_message"), "CRITICAL RULE") {
+		t.Error("system prompt missing preamble suppression rule")
+	}
+}
+
 func TestBuildAnalysisPrompt(t *testing.T) {
 	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
 	if prompt := BuildAnalysisPrompt(history, "Hello there!", PersonaState{Engagement: 5, Trust: 5}); prompt == "" {

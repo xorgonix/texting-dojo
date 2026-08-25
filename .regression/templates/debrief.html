@@ -1,0 +1,99 @@
+{{define "content"}}
+<div class="max-w-3xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold">Session Debrief</h1>
+        <p class="text-base-content/60 mt-2">{{.Session.ScenarioName}} with {{.Session.PersonaName}}</p>
+    </div>
+
+    {{if .Debrief}}
+    <div class="space-y-6">
+        <!-- Overall Result -->
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">Overall Result</h2>
+                {{if eq .Debrief.OverallResult "success"}}
+                <div class="badge badge-success badge-lg">Success</div>
+                {{else if eq .Debrief.OverallResult "partial"}}
+                <div class="badge badge-warning badge-lg">Partial Success</div>
+                {{else}}
+                <div class="badge badge-error badge-lg">Needs Work</div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Coach Summary -->
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">Coach Summary</h2>
+                <div class="prose prose-sm max-w-none">
+                    {{.Debrief.CoachSummary}}
+                </div>
+            </div>
+        </div>
+
+        <!-- Persona Perspective -->
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">Persona's Perspective</h2>
+                <p class="text-sm text-base-content/80 italic">"{{.Debrief.PersonaPerspective}}"</p>
+            </div>
+        </div>
+
+        <!-- Strengths & Weaknesses -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title text-success">Strengths</h2>
+                    <ul class="list-disc list-inside space-y-1">
+                        {{range .Debrief.Strengths}}
+                        <li class="text-sm">{{.}}</li>
+                        {{end}}
+                    </ul>
+                </div>
+            </div>
+            <div class="card bg-base-200 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title text-warning">Areas for Improvement</h2>
+                    <ul class="list-disc list-inside space-y-1">
+                        {{range .Debrief.Weaknesses}}
+                        <li class="text-sm">{{.}}</li>
+                        {{end}}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommended Replay -->
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">What to Practice Next</h2>
+                <p class="text-sm">{{.Debrief.RecommendedReplay}}</p>
+            </div>
+        </div>
+    </div>
+
+    {{else}}
+    <div class="card bg-base-200 shadow-sm">
+        <div class="card-body text-center">
+            <h2 class="card-title justify-center">No Debrief Yet</h2>
+            <p class="text-base-content/60">Generate a debrief to get feedback on your conversation.</p>
+            <div id="debrief-error" class="mt-4"></div>
+            <div class="card-actions justify-center mt-4">
+                <button hx-post="/session/{{.Session.Id}}/debrief"
+                        hx-indicator="#debrief-spinner"
+                        class="btn btn-primary">
+                    <span id="debrief-spinner" class="loading loading-spinner loading-sm hidden"></span>
+                    Generate Debrief
+                </button>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    <div class="mt-8 flex flex-wrap gap-3 justify-center">
+        <button hx-post="/session/{{.Session.Id}}/replay" class="btn btn-primary btn-sm sm:btn-md gap-2">Replay This Drill</button>
+        <a href="/session/{{.Session.Id}}" class="btn btn-outline btn-sm sm:btn-md">Back to Chat</a>
+        <a href="/dashboard" class="btn btn-outline btn-sm sm:btn-md">Dashboard</a>
+    </div>
+</div>
+{{end}}
