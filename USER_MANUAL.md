@@ -18,7 +18,9 @@ Texting with Intention is an AI-powered rehearsal space. It lets you rehearse re
 8. [Modes: Simulation vs Training](#8-modes-simulation-vs-training)
 9. [The Help System](#9-the-help-system)
 10. [Accounts & Settings](#10-accounts--settings)
-11. [Troubleshooting](#11-troubleshooting)
+11. [Public Site, Demo & Courses](#11-public-site-demo--courses)
+12. [Privacy, Terms & Deleting Your Data](#12-privacy-terms--deleting-your-data)
+13. [Troubleshooting](#13-troubleshooting)
 
 ---
 
@@ -32,7 +34,11 @@ go run . serve
 
 Open your browser to **`http://127.0.0.1:8090`**.
 
-> On startup the server logs your LLM configuration and runs a health check. If you see **"LLM health check FAILED"**, the AI backend isn't reachable — see [Troubleshooting](#11-troubleshooting).
+> On startup the server logs your LLM configuration and runs a health check. If you see **"LLM health check FAILED"**, the AI backend isn't reachable — see [Troubleshooting](#13-troubleshooting).
+
+### Just visiting?
+
+You don't need an account to try the simulator. The home page is a public landing page with a **free 60-second demo drill** — no signup required. You get three free messages against a real persona before being invited to enroll.
 
 ### Create an account
 
@@ -72,6 +78,8 @@ Your last ~10 sessions. Each shows the scenario name, persona, status, and mode.
 ### Next drills
 A list of all available scenarios. Click any card to see it, or click **New Session** at the top of this section to start fresh.
 
+> Sessions left untouched for more than 48 hours are automatically marked **abandoned** by the system so your log stays clean.
+
 ---
 
 ## 3. Starting a Session
@@ -84,6 +92,8 @@ From the dashboard, click **Start next drill** or **New Session** at the top. Yo
 4. Click **Start Session**.
 
 > Each persona and scenario has a tooltip — hover over the section headers for a quick explanation.
+
+> **Deep links:** lessons in a course can link straight into a pre-filled session form (e.g. `/session/new?scenario=…&persona=…`) with the right scenario already selected.
 
 You can click **Cancel** to return to the dashboard without starting.
 
@@ -110,6 +120,28 @@ Read it. Keep it in mind. Then text like you would in real life.
 - Press Enter or click **Send**.
 - The persona takes a few seconds to reply (and some personas send delayed follow-ups — you'll get them automatically).
 - The app polls every 10 seconds for any delayed persona messages.
+
+### 💡 Ask Coach (hint button)
+Above the input form there's a **💡 Ask Coach** button available in every active session. Click it and the coach gives you a 1–2 sentence tactical nudge about your next move — direction only, never a full script. Hints are saved into the conversation so they show up in your history.
+
+If the coach can't generate a hint right now, you'll see a friendly yellow notice — just try again in a moment.
+
+### Ask the coach a question
+Expand **Ask the coach** under the hint button to type a free-form question (e.g. *"Am I coming on too strong?"*). The coach answers in context of your live conversation.
+
+### Persona memory
+Personas pay attention. As you talk:
+- They pick up **facts** you share (your job, your interests, plans you mentioned).
+- They track **open loops** (topics that were never resolved).
+- Every few exchanges the persona quietly updates its private impression of you.
+
+In later sessions with the same persona, that memory carries over — the persona greets you like someone it already knows.
+
+### Practice pace limits
+To keep things fair for everyone, messaging is capped at **30 persona replies per hour**. Hit the cap and you'll see a ⚠️ notice asking you to take a short break — the counter resets on a rolling hour.
+
+### Conduct
+Abusive or threatening language is blocked before it reaches a persona, with a clear warning. Personas themselves are trained to disengage gracefully if a conversation turns hostile — they go quiet or exit rather than escalate.
 
 ### Navigation (top-right buttons)
 Hover over each button for a tooltip:
@@ -148,6 +180,12 @@ A debrief is an AI coaching report with:
 - **Areas for Improvement** — what to work on.
 - **What to Practice Next** — a recommended drill.
 
+### Full Transcript Audit
+Under **Conversation Reviewed** there's a collapsible **Full Transcript Audit** accordion. Open it to replay the entire conversation turn by turn — including the persona's **💭 secretly thinking** notes beside their messages, showing what was really going on in their head at each point.
+
+### Replay This Drill
+At the bottom of the debrief page, **Replay this practice** starts a brand-new session with the exact same scenario, persona, and mode in one click — perfect for applying what you just learned.
+
 The debrief page also has **Back to Chat** and **Dashboard** buttons at the bottom.
 
 ---
@@ -185,6 +223,8 @@ Developmental, line, and copy-edit feedback delivered as margin-style notes.
 
 > **Tip:** On the New Session page, hover over any persona card to see their "Usually" pattern and voice sample.
 
+> **Memory:** dating personas build a private memory of you across sessions — facts you share, topics you leave open, and habits they notice. The same persona will treat a repeat student differently from a first-timer.
+
 ---
 
 ## 7. Scenarios
@@ -219,10 +259,15 @@ A natural, uninterrupted conversation. The persona just texts you like a real pe
 - **Use this when** you want to practice freely, like a rehearsal.
 
 ### Training
-The persona behaves the same, but the flow adds coaching notes as you go (system messages that flag patterns). After the session, the debrief digs deeper into specific moments.
+The persona behaves the same, but the flow adds coaching notes as you go. An inline **Coach Note** bubble appears when your message clearly hurt the interaction:
+- Warmth dropped noticeably.
+- The persona became irritated.
+- You came across as **pushy or needy**.
+
+After the session, the debrief digs deeper into specific moments.
 - **Use this when** you want ongoing feedback, or you're new and want to learn as you practice.
 
-> Both modes store the same message stream and produce the same debrief. The difference is whether you get inline coaching notes during the chat.
+> Both modes store the same message stream and produce the same debrief. The difference is whether you get inline coaching notes during the chat. The **Ask Coach** hint button works in both modes.
 
 ---
 
@@ -250,10 +295,8 @@ Click **Help** in the navbar (top-right of every page) to open the full Help & G
 
 ### Your account
 Click your email in the navbar (top-right) to open a dropdown:
-- **Dashboard** — return to your progress overview.
-- **New Session** — skip straight to starting a new practice.
-- **Help** — the full help guide.
-- **Logout** — sign out and back to the login page.
+- **Account settings** — opens the data-deletion page (see [Section 12](#12-privacy-terms--deleting-your-data)).
+- **Log out** — sign out and back to the login page.
 
 ### Application configuration
 
@@ -266,10 +309,13 @@ All application settings are read only from the required local `config.json` fil
     "base_url": "http://10.101.87.238:1234",
     "api_key": "lm-studio",
     "model": "gemma-4-12b-it-aeon-abliterated-k4",
-    "timeout_seconds": 60
+    "timeout_seconds": 60,
+    "use_server_host": true
   },
   "debug": false,
-  "scheduler": { "poll_interval_seconds": 30 }
+  "scheduler": { "poll_interval_seconds": 30 },
+  "payment": { "webhook_secret": "" },
+  "bunny": { "library_id": "", "token_key": "", "embed_base_url": "" }
 }
 ```
 
@@ -281,8 +327,55 @@ Run the application with no configuration flags:
 
 Set `debug` to `true` in `config.json` to print startup, request, flow, LLM timing, scheduler, and error traces to the console. Debug output never includes API keys or message/prompt bodies. The application will not use environment variables, `--debug`, or `--http` as settings.
 
+Optional settings:
+- **`payment.webhook_secret`** — shared secret required by the course-purchase webhook (`POST /api/webhooks/payment`). Until it is set, purchase webhooks are rejected.
+- **`bunny.*`** — Bunny Stream credentials used to generate signed, expiring video embed URLs for paid lessons. With these empty, lessons still work but show a "video not provisioned" notice instead of a player.
+
 ---
-## 11. Troubleshooting
+
+## 11. Public Site, Demo & Courses
+
+### Landing page (`/`)
+Visitors who aren't logged in get a public marketing page: the product pitch, persona lineup, pricing, and the interactive demo. Logged-in users are sent straight to their dashboard.
+
+### Free 60-second demo drill
+On the landing page, scroll to **Try It Now: The Weak Opener Drill**. You text Tessa through a realistic recovery scenario — three free messages, no account needed. Progress lives in a signed browser cookie; nothing is stored on the server.
+
+After your third message you reach the end of the free trial: a blurred preview of Tessa's state analysis with a link to the course. Reload the page (or clear the `demo_session` cookie) to retake it.
+
+### Course sales page (`/course/dating`)
+The public sales page for **The Modern Dating Playbook** ($97): the problem it solves, a curriculum breakdown (Modules 1–4 mapped to the 12 dojo drills), the offer stack, and the 30-day money-back guarantee.
+
+### My Courses (`/course`)
+Purchasers get automatic access: after checkout, our payment provider calls the enrollment webhook, which creates your account (if needed) and activates your enrollment using the email you paid with. **My Courses** appears in the navbar once you're enrolled.
+
+### Lessons
+Each lesson contains a protected video player (links expire after 2 hours and can't be hotlinked or shared), plus a **🚀 Launch Lesson Drill** button that drops you straight into the matching simulator scenario with the form pre-filled.
+
+---
+
+## 12. Privacy, Terms & Deleting Your Data
+
+### Cookie notice
+On first visit you'll see a small banner explaining that the app uses one essential session cookie strictly for login. No advertising or tracking cookies exist. Dismiss it once and it stays dismissed.
+
+### Privacy policy (`/privacy`)
+Your conversations, debriefs, and persona memories are stored in your account only — never sold, shared, or used to train public AI models.
+
+### Terms of service (`/terms`)
+All personas are educational simulations. Nothing the app says constitutes professional dating, psychological, or therapy advice.
+
+### Deleting your account (`/delete-data`)
+Open **Account settings** in the user menu (or visit `/delete-data`). After confirming:
+- Every session, message, debrief, scheduled reply, and persona memory about you is permanently erased.
+- Your course enrollments and account record are deleted too.
+- You're logged out immediately.
+
+This happens in a single transaction and cannot be undone — there is no grace period.
+
+---
+
+## 13. Troubleshooting
 
 ### "LLM health check FAILED" on startup
 The AI backend isn't reachable. Check:
@@ -294,10 +387,25 @@ The AI backend isn't reachable. Check:
 - If the LLM server went down mid-session, the reply will fail. Look for an **error alert** under the input box — re-check your LLM server.
 - If the persona was sending a **delayed follow-up**, it should arrive within a few minutes. The app polls every 10 seconds.
 
+### "⚠️ You've reached your practice turn limit"
+You sent 30 messages within a rolling hour. Take a short break — the window rolls forward continuously, so you can resume soon without waiting for the top of the hour.
+
+### "This message violates the platform conduct rules"
+The message was blocked before reaching the persona because it contained explicit abuse or threats. Rephrase respectfully — the drills are hard enough without fighting your practice partner.
+
 ### Login / registration issues
 - **"An account with that email already exists"** — use **Login** instead.
 - **Passwords don't match** — re-type carefully; password must be 8+ characters.
 - If you log in but the dashboard doesn't load your data, make sure third-party cookies aren't blocked (the app uses a session cookie).
+
+### Bought the course but My Courses is empty
+Enrollment is created by the payment webhook. Check that:
+- `payment.webhook_secret` is set in `config.json` and matches the secret configured at the payment provider.
+- The webhook was called with the same email as your account (or the one you want provisioned).
+- The server logs contain a `Payment webhook processed` line.
+
+### Lesson shows "video not provisioned yet"
+Bunny Stream isn't configured for that lesson. An operator needs to set the `bunny.*` values in `config.json` and attach a real video ID to the lesson. The lesson's simulator drill still works meanwhile.
 
 ### Error messages aren't showing
 The app renders errors inline (red alert boxes) on the same page — you shouldn't see a bare error fragment. If something looks broken:
