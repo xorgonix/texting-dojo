@@ -55,6 +55,10 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.POST("/register", registerHandler(e.App))
 		e.Router.GET("/logout", logoutHandler)
 		e.Router.GET("/help", helpPageHandler(e.App))
+		e.Router.GET("/privacy", privacyPageHandler(e.App))
+		e.Router.GET("/terms", termsPageHandler(e.App))
+		e.Router.GET("/delete-data", deleteDataPageHandler(e.App))
+		e.Router.POST("/account/delete", deleteAccountHandler(e.App))
 		e.Router.GET("/login-success", loginSuccessPageHandler(e.App))
 		e.Router.GET("/register-success", registerSuccessPageHandler(e.App))
 

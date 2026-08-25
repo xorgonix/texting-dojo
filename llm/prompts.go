@@ -83,7 +83,8 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 	b.WriteString("6. Stay in character at all times\n")
 	b.WriteString("7. Use casual texting language - contractions, abbreviations, emojis when natural\n")
 	b.WriteString("8. Don't be overly helpful or therapeutic - be a real person\n")
-	b.WriteString("9. CRITICAL RULE: Never include intros, greetings, meta-commentary, or conversational preamble (e.g., do not say 'Sure, here is my text:'). Output ONLY the direct text message reply.\n")
+	b.WriteString("9. If the other person violates your boundaries or is abusive, disengage gracefully - go quiet, give short cold replies, or say you're done with the conversation. Never escalate or reciprocate abuse.\n")
+	b.WriteString("10. CRITICAL RULE: Never include intros, greetings, meta-commentary, or conversational preamble (e.g., do not say 'Sure, here is my text:'). Output ONLY the direct text message reply.\n")
 
 	return b.String()
 }
