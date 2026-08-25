@@ -48,7 +48,41 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		// Public routes
 		e.Router.GET("/", landingPageHandler(e.App))
 		e.Router.GET("/course/dating", datingSalesPageHandler(e.App))
-		e.Router.POST("/demo/turn", demoTurnHandler(e.App, engine))
+		e.Router.POST("/demo/turn", demoTurnHandler(e.App, engine, demoTracks[TrackClassic]))
+
+		// Course tracks — each registers landing, demo host, demo turn,
+		// guide, curriculum, and stories from the shared def maps.
+		for _, trackID := range []string{
+			"modern-dating", "second-chapter", "business-communication",
+			"de-escalation", "boundaries", "cold-dm", "conversational-nuance",
+		} {
+			id := trackID
+			e.Router.GET("/course/"+id, landingHandler(e.App, id))
+			e.Router.GET("/demo/"+id, demoHostHandler(e.App, id))
+			e.Router.POST("/demo/"+id+"/turn", demoTurnHandler(e.App, engine, demoTracks[id]))
+		}
+		e.Router.GET("/guide/etiquette", guideHandler(e.App, "etiquette"))
+		e.Router.GET("/guide/vibe-check", guideHandler(e.App, "vibe-check"))
+		e.Router.GET("/guide/business-etiquette", guideHandler(e.App, "business-etiquette"))
+		e.Router.GET("/guide/de-escalation", guideHandler(e.App, "de-escalation-guide"))
+		e.Router.GET("/guide/boundaries", guideHandler(e.App, "boundaries-guide"))
+		e.Router.GET("/guide/cold-dm", guideHandler(e.App, "cold-dm-guide"))
+		e.Router.GET("/guide/conversational-nuance", guideHandler(e.App, "conversational-nuance-guide"))
+		e.Router.GET("/course/modern-dating/curriculum", curriculumHandler(e.App, "modern-dating"))
+		e.Router.GET("/course/second-chapter/curriculum", curriculumHandler(e.App, "second-chapter"))
+		e.Router.GET("/course/business-communication/curriculum", curriculumHandler(e.App, "business-communication"))
+		e.Router.GET("/course/de-escalation/curriculum", curriculumHandler(e.App, "de-escalation"))
+		e.Router.GET("/course/boundaries/curriculum", curriculumHandler(e.App, "boundaries"))
+		e.Router.GET("/course/cold-dm/curriculum", curriculumHandler(e.App, "cold-dm"))
+		e.Router.GET("/course/conversational-nuance/curriculum", curriculumHandler(e.App, "conversational-nuance"))
+		e.Router.GET("/stories", storiesHandler(e.App, "second-chapter"))
+		e.Router.GET("/stories/modern-dating", storiesHandler(e.App, "modern-dating"))
+		e.Router.GET("/stories/business-communication", storiesHandler(e.App, "business-communication"))
+		e.Router.GET("/stories/de-escalation", storiesHandler(e.App, "de-escalation"))
+		e.Router.GET("/stories/boundaries", storiesHandler(e.App, "boundaries"))
+		e.Router.GET("/stories/cold-dm", storiesHandler(e.App, "cold-dm"))
+		e.Router.GET("/stories/conversational-nuance", storiesHandler(e.App, "conversational-nuance"))
+
 		e.Router.GET("/login", loginPageHandler)
 		e.Router.POST("/login", loginHandler(e.App))
 		e.Router.GET("/register", registerPageHandler)

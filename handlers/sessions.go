@@ -52,7 +52,7 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 			app.Logger().Error("Failed to load personas for new session page", "error", err)
 		}
 
-		groupOrder := []string{"dating", "review_board", "book_review", "editor"}
+		groupOrder := []string{"dating", "review_board", "book_review", "editor", "conflict"}
 		groupMeta := map[string]struct {
 			title       string
 			description string
@@ -72,6 +72,10 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 			"editor": {
 				title:       "Editor Notes",
 				description: "Developmental, line, and copy-edit notes that read like margin comments from an editor.",
+			},
+			"conflict": {
+				title:       "High-Conflict Practice",
+				description: "De-escalation training against guilt-trips, bait, and hostile messaging patterns.",
 			},
 		}
 

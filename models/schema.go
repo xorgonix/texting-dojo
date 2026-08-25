@@ -373,8 +373,31 @@ func RegisterCollections(app core.App) error {
 	if err := addArchivedSessionStatus(app); err != nil {
 		return err
 	}
+	if err := addConflictPersonaSet(app); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+// addConflictPersonaSet extends personas.persona_set with the "conflict" set
+// used by the high-conflict / co-parenting practice track.
+func addConflictPersonaSet(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("personas")
+	if err != nil {
+		return err
+	}
+	field, ok := col.Fields.GetByName("persona_set").(*core.SelectField)
+	if !ok {
+		return fmt.Errorf("personas.persona_set must be a select field")
+	}
+	for _, value := range field.Values {
+		if value == "conflict" {
+			return nil
+		}
+	}
+	field.Values = append(field.Values, "conflict")
+	return app.Save(col)
 }
 
 func addArchivedSessionStatus(app core.App) error {

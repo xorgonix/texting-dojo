@@ -189,3 +189,108 @@ type DebriefPageView struct {
 	Session SessionView
 	Debrief *DebriefView
 }
+
+// --- Track pages ---
+
+type StaticPageView struct {
+	Title   string
+	Content string
+	User    *core.Record
+}
+
+type MorphContent struct {
+	FromLabel string
+	ToLabel   string
+	FromText  string
+	ToText    string
+	MeterLabel string
+	FromMeter int // percent
+	ToMeter   int
+	Accent    string // tailwind accent hue, e.g. "indigo"
+}
+
+type PainPoint struct {
+	Name string
+	Desc string
+}
+
+// TrackLandingView powers every public course-track landing page. All copy is
+// supplied by the landings map in marketing.go so pages stay data-driven.
+type TrackLandingView struct {
+	Title            string
+	Content          string
+	User             *core.Record
+	Headline         string
+	Subhead          string
+	PainSectionTitle string
+	PainPoints       []PainPoint
+	ValueTitle       string
+	ValueProps       []string
+	Morph            MorphContent
+	Personas         [3]struct {
+		Name  string
+		Voice string
+	}
+	DemoURL       string
+	DemoCTA       string
+	CourseURL     string
+	PriceLabel    string
+	CurriculumURL string
+	StoriesURL    string
+}
+
+type GuideRow struct {
+	AntiPattern string
+	BetterMove  string
+	Psychology  string
+}
+
+type GuideView struct {
+	Title      string
+	Content    string
+	User       *core.Record
+	ToggleFrom string
+	ToggleTo   string
+	Rows       []GuideRow
+}
+
+type CurriculumLesson struct {
+	Title      string
+	Summary    string
+	DrillLabel string
+	DrillURL   string
+}
+
+type CurriculumModule struct {
+	Title       string
+	Description string
+	Lessons     []CurriculumLesson
+}
+
+type CurriculumView struct {
+	Title      string
+	Content    string
+	User       *core.Record
+	CourseName string
+	PriceLabel string
+	CTAURL     string
+	Guarantee  string
+	Modules    []CurriculumModule
+}
+
+type StoryCard struct {
+	Name       string
+	Quote      string
+	Before     string
+	After      string
+	StatLabel  string
+	StatValue  string
+}
+
+type StoriesView struct {
+	Title        string
+	Content      string
+	User         *core.Record
+	Heading      string
+	Testimonials []StoryCard
+}

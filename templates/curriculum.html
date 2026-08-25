@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="mx-auto max-w-3xl">
+    <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Breadcrumb">
+        <ul><li><a href="{{$cta := .CTAURL}}{{$cta}}">{{.CourseName}}</a></li><li>Curriculum</li></ul>
+    </nav>
+
+    <h1 class="mt-2 text-3xl font-bold">{{.Title}}</h1>
+    <p class="mt-2 text-base-content/60">{{.CourseName}} · {{.PriceLabel}} · every lesson pairs with an AI rehearsal drill.</p>
+
+    <div class="mt-8 space-y-3">
+        {{range $mi, $m := .Modules}}
+        <details class="collapse collapse-arrow bg-base-200" {{if eq $mi 0}}open{{end}}>
+            <summary class="collapse-title font-medium">
+                {{$m.Title}}
+                <span class="ml-2 badge badge-ghost badge-sm">{{len $m.Lessons}} lessons</span>
+            </summary>
+            <div class="collapse-content">
+                <p class="text-sm text-base-content/65 mb-3">{{$m.Description}}</p>
+                <div class="space-y-3">
+                    {{range $l := $m.Lessons}}
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-base-100 p-4">
+                        <div>
+                            <div class="font-medium text-sm">{{$l.Title}}</div>
+                            <div class="text-xs text-base-content/60">{{$l.Summary}}</div>
+                        </div>
+                        <span class="relative shrink-0 inline-flex">
+                            <span class="absolute inset-0 rounded-full animate-ping bg-primary/25"></span>
+                            <a href="{{$l.DrillURL}}" class="relative btn btn-primary btn-xs gap-1 whitespace-nowrap">🚀 Practice Drill: {{$l.DrillLabel}}</a>
+                        </span>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+        </details>
+        {{end}}
+    </div>
+
+    <div class="alert alert-success mt-8 flex-col sm:flex-row">
+        <span>{{.Guarantee}}</span>
+        <a href="{{.CTAURL}}" class="btn btn-primary btn-sm shrink-0">Enroll — {{.PriceLabel}}</a>
+    </div>
+</div>
+{{end}}

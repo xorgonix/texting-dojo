@@ -1,0 +1,54 @@
+{{define "content"}}
+{{$v := .}}
+<div class="mx-auto max-w-4xl" x-data="{ mode: false }">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold">{{$v.Title}}</h1>
+        <div class="mt-6 flex items-center justify-center gap-3">
+            <span class="text-sm text-error font-medium" :class="mode && 'opacity-40'">{{$v.ToggleFrom}}</span>
+            <input type="checkbox" class="toggle toggle-primary" x-model="mode" aria-label="Toggle between modes" />
+            <span class="text-sm text-success font-medium" :class="!mode && 'opacity-40'">{{$v.ToggleTo}}</span>
+        </div>
+    </div>
+
+    <div class="space-y-4">
+        {{range $row := $v.Rows}}
+        <div class="grid md:grid-cols-[1fr_auto_1fr] items-stretch gap-3 rounded-xl bg-base-200 p-4 transition-all duration-300 hover:bg-base-300/70 hover:shadow-md">
+            <!-- Anti-pattern card (flips away in high-signal mode) -->
+            <div class="rounded-lg border border-error/30 bg-base-100 p-4 transition-all duration-500"
+                 x-show="!mode" x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 -rotate-y-12" x-transition:enter-end="opacity-100 rotate-y-0">
+                <div class="text-xs font-semibold uppercase tracking-wide text-error/80 mb-1">✗ Anti-pattern</div>
+                <p class="text-sm text-base-content/80">{{$row.AntiPattern}}</p>
+            </div>
+
+            <div class="hidden md:flex items-center justify-center">
+                <span class="badge badge-outline" x-text="mode ? '→' : 'vs'"></span>
+            </div>
+
+            <!-- High-signal card -->
+            <div class="rounded-lg border border-success/30 bg-base-100 p-4 transition-all duration-500 md:col-span-1"
+                 x-show="mode"
+                 x-transition:enter="transition ease-out duration-500"
+                 x-transition:enter-start="opacity-0 rotate-y-12"
+                 x-transition:enter-end="opacity-100 rotate-y-0">
+                <div class="text-xs font-semibold uppercase tracking-wide text-success/80 mb-1">✓ High-signal move</div>
+                <p class="text-sm font-medium text-base-content/90">{{$row.BetterMove}}</p>
+            </div>
+
+            <!-- Psychology line spans below on mobile / shows always -->
+            <div class="md:hidden rounded-lg p-3 text-xs italic text-base-content/60">{{$row.Psychology}}</div>
+        </div>
+        {{if not $v.ToggleFrom}}{{end}}
+        {{end}}
+    </div>
+
+    <div class="mt-10 space-y-4 hidden md:block">
+        {{range $row := $v.Rows}}
+        <p class="text-xs italic text-base-content/55">💡 {{$row.Psychology}}</p>
+        {{end}}
+    </div>
+
+    <div class="text-center mt-10">
+        <a href="/" class="btn btn-outline btn-sm">Explore more guides</a>
+    </div>
+</div>
+{{end}}
