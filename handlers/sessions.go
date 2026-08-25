@@ -490,9 +490,6 @@ func getCoachHintHandler(app core.App, engine *llm.PersonaEngine) func(e *core.R
 		if session.GetString("status") != "active" {
 			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>This session has ended.</div>")
 		}
-		if session.GetString("mode") != "training" {
-			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Coach hints are available in Training mode.</div>")
-		}
 
 		persona, scenario, err := loadPracticeRecords(app, session)
 		if err != nil {
