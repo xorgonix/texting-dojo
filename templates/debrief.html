@@ -78,11 +78,21 @@
                 <p class="text-sm text-base-content/60">
                     {{if .Debrief.SnapshotAvailable}}This saved report is based on {{.Debrief.MessageCount}} user/persona messages.{{else}}This older report has no stored snapshot; the current saved conversation is shown below.{{end}}
                 </p>
-                <div class="mt-2 space-y-2">
-                    {{range .Debrief.Conversation}}
-                    <div class="rounded bg-base-100 p-3 text-sm"><span class="font-semibold">{{if eq .Speaker "user"}}You{{else}}Persona{{end}}:</span> {{.Content}}</div>
-                    {{end}}
-                </div>
+                <details class="collapse collapse-arrow bg-base-100 mt-2">
+                    <summary class="collapse-title text-sm font-medium min-h-0 py-3">Full Transcript Audit</summary>
+                    <div class="collapse-content">
+                        <div class="space-y-2">
+                            {{range .Debrief.Conversation}}
+                            <div class="rounded bg-base-200 p-3 text-sm">
+                                <span class="font-semibold">{{if eq .Speaker "user"}}You{{else}}Persona{{end}}:</span> {{.Content}}
+                                {{if and (eq .Speaker "persona") .PrivatePerception}}
+                                <p class="mt-1 text-xs italic text-base-content/55">💭 Secretly thinking: "{{.PrivatePerception}}"</p>
+                                {{end}}
+                            </div>
+                            {{end}}
+                        </div>
+                    </div>
+                </details>
             </div>
         </div>
 

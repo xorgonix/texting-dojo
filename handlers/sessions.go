@@ -491,7 +491,7 @@ func getCoachHintHandler(app core.App, engine *llm.PersonaEngine) func(e *core.R
 			if err != nil {
 				app.Logger().Error("Failed to generate coach hint", "error", err, "sessionId", sessionID)
 			}
-			return e.HTML(http.StatusBadGateway, "<div class='alert alert-error'>Coach could not generate a hint. Try again.</div>")
+			return e.HTML(http.StatusBadGateway, `<div class="alert alert-warning text-xs mt-2" id="coach-hint-box"><span>💡 The coach couldn't generate a hint right now. Try again in a moment!</span></div>`)
 		}
 		choice := response.Choices[0]
 		app.Logger().Debug("Coach hint received", "sessionId", sessionID, "finishReason", choice.FinishReason, "content", choice.Message.Content, "reasoningContent", choice.Message.ReasoningContent, "reasoning", choice.Message.Reasoning)
@@ -597,6 +597,9 @@ func trainingCoachFeedback(result *flows.TurnResult) string {
 	}
 	if result.PersonaState.Irritation > 5 && result.WarmthDelta <= -2 {
 		return "That landed as both irritating and less warm. Ease off, acknowledge the moment, and make your next message lighter."
+	}
+	if result.PersonaState.Pressure > 6 || result.PersonaState.PerceivedNeediness > 6 {
+		return "That read as pushy. Pull back, give them room to respond, and let the conversation breathe before asking for anything."
 	}
 	if result.PersonaState.Irritation > 5 {
 		return "The persona is getting irritated. Give them more room and avoid pushing for an answer."

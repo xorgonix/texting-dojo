@@ -21,11 +21,11 @@ Awaiting repair or confirmation before treating Spec 3 as mobile UI work.
 - [ ] 1e. Explicit max-token caps: persona replies 300, coach hint/question 300.
 - [ ] 1f. Tests: memory renders in prompts; guard logic.
 
-## Spec 3 (content) — Coach Engine, Live Hints & Review
+## Spec 2 — Coach Engine, Live Hints & Conversation Review, Live Hints & Review
 
-- [ ] 3a. Debrief transcript accordion with per-message `persona_private_perception_md`
+- [ ] 2a. Debrief transcript accordion with per-message `persona_private_perception_md`
       (hint/replay/training-feedback already implemented — verified).
-- [ ] 3b. Add pressure/perceived_neediness >6 triggers to training micro-coaching.
+- [ ] 2b. Add pressure/perceived_neediness >6 triggers to training micro-coaching.
 
 ## Spec 4 (content) — Marketing Site, Sales Page, Demo Widget
 

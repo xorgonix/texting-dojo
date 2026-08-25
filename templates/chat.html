@@ -52,6 +52,19 @@
     <footer class="border-t border-base-300 bg-base-100 p-3">
         <div id="chat-error" class="mb-2" aria-live="polite"></div>
         {{if eq .Session.Status "active"}}
+        <div id="coach-hint-container" aria-live="polite"></div>
+        <div class="mb-3 flex justify-end">
+            <button type="button"
+                    hx-post="/session/{{.Session.Id}}/hint"
+                    hx-target="#coach-hint-container"
+                    hx-swap="innerHTML"
+                    hx-indicator="#hint-spinner"
+                    hx-disabled-elt="this"
+                    class="btn btn-xs btn-outline btn-info gap-1">
+                <span id="hint-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+                💡 Ask Coach
+            </button>
+        </div>
         <details class="mb-3 rounded-lg bg-base-200 px-3 py-2" open>
             <summary class="cursor-pointer text-sm font-medium">Ask the coach</summary>
             <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#typing-anchor" hx-swap="beforebegin" hx-indicator="#coach-spinner" hx-disabled-elt="find button" @submit="if ($el.reportValidity()) coachBusy = true" class="mt-2 flex gap-2">

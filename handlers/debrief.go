@@ -32,7 +32,7 @@ func generateDebrief(app core.App, engine *llm.PersonaEngine, sessionId string) 
 	if err != nil {
 		return nil, err
 	}
-	return &DebriefResult{
+	result := &DebriefResult{
 		RecordID:           debrief.RecordID,
 		OverallResult:      debrief.OverallResult,
 		CoachSummary:       debrief.CoachSummary,
@@ -41,7 +41,9 @@ func generateDebrief(app core.App, engine *llm.PersonaEngine, sessionId string) 
 		Weaknesses:         debrief.Weaknesses,
 		RecommendedReplay:  debrief.RecommendedReplay,
 		Conversation:       conversationMessages(debrief.Conversation),
-	}, nil
+	}
+	hydratePerceptions(app, sessionId, result.Conversation)
+	return result, nil
 }
 
 func conversationMessages(history []llm.ConversationMessage) []MessageView {
@@ -50,6 +52,42 @@ func conversationMessages(history []llm.ConversationMessage) []MessageView {
 		messages = append(messages, MessageView{Speaker: message.Role, Content: message.Content})
 	}
 	return messages
+}
+
+// hydratePerceptions attaches each persona message's stored private perception
+// (persona_private_perception_md) so the debrief transcript can show what the
+// persona was secretly thinking at that point in the conversation.
+func hydratePerceptions(app core.App, sessionId string, messages []MessageView) {
+	records, err := app.FindRecordsByFilter(
+		"messages",
+		"session = {:sessionId}",
+		"sequence",
+		200, 0,
+		map[string]any{"sessionId": sessionId},
+	)
+	if err != nil {
+		app.Logger().Error("Failed to load messages for debrief perceptions", "error", err, "sessionId", sessionId)
+		return
+	}
+
+	perceptions := make(map[string]string, len(records))
+	for _, r := range records {
+		perception := strings.TrimSpace(r.GetString("persona_private_perception_md"))
+		if perception == "" {
+			continue
+		}
+		key := r.GetString("speaker") + "|" + r.GetString("content")
+		perceptions[key] = perception
+	}
+
+	for i := range messages {
+		if messages[i].Speaker != "persona" {
+			continue
+		}
+		if perception, ok := perceptions["persona|"+messages[i].Content]; ok {
+			messages[i].PrivatePerception = perception
+		}
+	}
 }
 
 func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
@@ -146,6 +184,7 @@ func debriefPageHandler(app core.App) func(e *core.RequestEvent) error {
 				SnapshotAvailable:  snapshotAvailable,
 				NeedsUpdate:        !snapshotAvailable || len(currentHistory) > messageCount,
 			}
+			hydratePerceptions(app, sessionId, debrief.Conversation)
 		}
 
 		return RenderPage(e, "debrief.html", &DebriefPageView{
@@ -253,14 +292,19 @@ func renderDebriefResult(debrief *DebriefResult) string {
 
 func renderConversationSnapshot(messages []MessageView) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Conversation Reviewed</h2><p class="text-sm text-base-content/60">This report is based on %d saved user/persona messages.</p><div class="mt-2 space-y-2">`, len(messages))
+	fmt.Fprintf(&b, `<div class="card bg-base-200 shadow-sm"><div class="card-body"><h2 class="card-title">Conversation Reviewed</h2><p class="text-sm text-base-content/60">This report is based on %d saved user/persona messages.</p>`, len(messages))
+	fmt.Fprintf(&b, `<details class="collapse collapse-arrow bg-base-100 mt-2"><summary class="collapse-title text-sm font-medium min-h-0 py-3">Full Transcript Audit</summary><div class="collapse-content"><div class="space-y-2">`)
 	for _, message := range messages {
 		label := "Persona"
 		if message.Speaker == "user" {
 			label = "You"
 		}
-		fmt.Fprintf(&b, `<div class="rounded bg-base-100 p-3 text-sm"><span class="font-semibold">%s:</span> %s</div>`, label, html.EscapeString(message.Content))
+		fmt.Fprintf(&b, `<div class="rounded bg-base-200 p-3 text-sm"><span class="font-semibold">%s:</span> %s`, label, html.EscapeString(message.Content))
+		if message.Speaker == "persona" && message.PrivatePerception != "" {
+			fmt.Fprintf(&b, `<p class="mt-1 text-xs italic text-base-content/55">💭 Secretly thinking: "%s"</p>`, html.EscapeString(message.PrivatePerception))
+		}
+		b.WriteString(`</div>`)
 	}
-	b.WriteString(`</div></div></div>`)
+	b.WriteString(`</div></div></details></div></div>`)
 	return b.String()
 }

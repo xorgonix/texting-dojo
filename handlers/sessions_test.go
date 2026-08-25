@@ -44,11 +44,20 @@ func TestTrainingCoachFeedback(t *testing.T) {
 	}{
 		{name: "high irritation", result: &flows.TurnResult{PersonaState: llm.PersonaState{Irritation: 6}}, want: true},
 		{name: "warmth drops by two", result: &flows.TurnResult{WarmthDelta: -2}, want: true},
+		{name: "high pressure", result: &flows.TurnResult{PersonaState: llm.PersonaState{Pressure: 7}}, want: true},
+		{name: "high perceived neediness", result: &flows.TurnResult{PersonaState: llm.PersonaState{PerceivedNeediness: 6.5}}, want: true},
 		{name: "healthy turn", result: &flows.TurnResult{PersonaState: llm.PersonaState{Irritation: 3}, WarmthDelta: -1}, want: false},
 	}
 	for _, test := range tests {
 		if got := trainingCoachFeedback(test.result) != ""; got != test.want {
 			t.Errorf("%s: coach feedback present = %t, want %t", test.name, got, test.want)
 		}
+	}
+}
+
+func TestTrainingCoachFeedbackMentionsPressure(t *testing.T) {
+	feedback := trainingCoachFeedback(&flows.TurnResult{PersonaState: llm.PersonaState{Pressure: 7}})
+	if !strings.Contains(feedback, "pushy") || !strings.Contains(feedback, "room") {
+		t.Errorf("pressure feedback = %q, want pushy/room guidance", feedback)
 	}
 }

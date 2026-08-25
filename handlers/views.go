@@ -77,8 +77,9 @@ type SessionSummaryView struct {
 }
 
 type MessageView struct {
-	Content string
-	Speaker string
+	Content           string
+	Speaker           string
+	PrivatePerception string
 }
 
 type SessionView struct {
