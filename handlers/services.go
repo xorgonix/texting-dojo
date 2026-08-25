@@ -13,6 +13,7 @@ import (
 type AppServices struct {
 	Engine    *llm.PersonaEngine
 	Scheduler *Scheduler
+	Config    config.Config
 }
 
 func NewAppServices(app core.App, cfg config.Config) *AppServices {
@@ -39,5 +40,6 @@ func NewAppServices(app core.App, cfg config.Config) *AppServices {
 			engine,
 			time.Duration(cfg.Scheduler.PollIntervalSeconds)*time.Second,
 		),
+		Config: cfg,
 	}
 }

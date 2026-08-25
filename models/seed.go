@@ -16,7 +16,7 @@ func SeedContent(app core.App) error {
 	if err := seedPersonas(app); err != nil {
 		return err
 	}
-	return nil
+	return seedCourses(app)
 }
 
 func seedArchetypes(app core.App) error {
@@ -842,6 +842,136 @@ func seedPersonas(app core.App) error {
 
 		if err := app.Save(rec); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func seedCourses(app core.App) error {
+	existingCourse, _ := app.FindFirstRecordByData("courses", "slug", "modern-dating-playbook")
+	if existingCourse != nil {
+		return nil
+	}
+
+	courseCol, err := app.FindCollectionByNameOrId("courses")
+	if err != nil {
+		return err
+	}
+	course := core.NewRecord(courseCol)
+	course.Set("title", "The Modern Dating Playbook")
+	course.Set("slug", "modern-dating-playbook")
+	course.Set("description", "Four modules of video lessons paired with simulator drills that turn dry messaging into effortless dates.")
+	course.Set("price_cents", 9700)
+	course.Set("status", "active")
+	if err := app.Save(course); err != nil {
+		return err
+	}
+
+	moduleCol, err := app.FindCollectionByNameOrId("modules")
+	if err != nil {
+		return err
+	}
+	lessonCol, err := app.FindCollectionByNameOrId("lessons")
+	if err != nil {
+		return err
+	}
+
+	modules := []struct {
+		title       string
+		description string
+		lessons     []struct {
+			title    string
+			slug     string
+			summary  string
+			scenario string
+		}
+	}{
+		{
+			title:       "Module 1 — Fixing Weak Openers",
+			description: "Why 'hey' dies instantly and the opener archetypes that consistently get replies.",
+			lessons: []struct {
+				title    string
+				slug     string
+				summary  string
+				scenario string
+			}{
+				{title: "Anatomy of a Dead Opener", slug: "anatomy-of-a-dead-opener", summary: "Diagnose why low-effort openers stall.", scenario: "weak-opener"},
+				{title: "Warmth That Lands", slug: "warmth-that-lands", summary: "Openers that create an emotional hook.", scenario: "warm-reply"},
+				{title: "Recovering an Awkward Start", slug: "recovering-an-awkward-start", summary: "Reset a thread after a clumsy first message.", scenario: "repair-awkward"},
+			},
+		},
+		{
+			title:       "Module 2 — Banter That Builds Tension",
+			description: "Playful teasing, callback humor, and keeping energy high.",
+			lessons: []struct {
+				title    string
+				slug     string
+				summary  string
+				scenario string
+			}{
+				{title: "Teasing Without Stinging", slug: "teasing-without-stinging", summary: "Calibrate playfulness so it invites, never wounds.", scenario: "playful-teasing"},
+				{title: "Questions That Spark", slug: "questions-that-spark", summary: "Replace interview-mode with curiosity hooks.", scenario: "good-question"},
+				{title: "Reviving a Dry Thread", slug: "reviving-a-dry-thread", summary: "Re-engage when the conversation flatlines.", scenario: "dry-response"},
+			},
+		},
+		{
+			title:       "Module 3 — Asking Without Pressure",
+			description: "Specific, low-pressure invitations that convert.",
+			lessons: []struct {
+				title    string
+				slug     string
+				summary  string
+				scenario string
+			}{
+				{title: "From Banter to Plan", slug: "from-banter-to-plan", summary: "Bridge playful momentum into a concrete invitation.", scenario: "banter-to-invitation"},
+				{title: "Respecting the Pause", slug: "respecting-the-pause", summary: "Handle slow replies without double-texting panic.", scenario: "delayed-response"},
+				{title: "Exiting Gracefully", slug: "exiting-gracefully", summary: "Close a thread on your terms, with warmth intact.", scenario: "exit-gracefully"},
+			},
+		},
+		{
+			title:       "Module 4 — Decoding Mixed Signals",
+			description: "Hot-and-cold behavior, boundaries, and staying grounded.",
+			lessons: []struct {
+				title    string
+				slug     string
+				summary  string
+				scenario string
+			}{
+				{title: "Reading Inconsistency", slug: "reading-inconsistency", summary: "Stay steady through hot-and-cold pacing.", scenario: "mixed-signals"},
+				{title: "Boundaries That Attract", slug: "boundaries-that-attract", summary: "Set light limits without killing the vibe.", scenario: "boundary-light"},
+				{title: "Handling Skepticism", slug: "handling-skepticism", summary: "Answer doubt with calm confidence.", scenario: "skepticism"},
+			},
+		},
+	}
+
+	for moduleOrder, m := range modules {
+		module := core.NewRecord(moduleCol)
+		module.Set("title", m.title)
+		module.Set("order", moduleOrder+1)
+		module.Set("description", m.description)
+		module.Set("course", course.Id)
+		if err := app.Save(module); err != nil {
+			return err
+		}
+
+		for lessonOrder, l := range m.lessons {
+			lesson := core.NewRecord(lessonCol)
+			lesson.Set("title", l.title)
+			lesson.Set("slug", l.slug)
+			lesson.Set("order", lessonOrder+1)
+			// Placeholder until real Bunny Stream video IDs are provisioned;
+			// lesson playback stays gated behind enrollment either way.
+			lesson.Set("bunny_video_id", "pending-"+l.slug)
+			lesson.Set("summary_md", l.summary)
+			lesson.Set("module", module.Id)
+			if l.scenario != "" {
+				if scenario, err := app.FindFirstRecordByData("scenarios", "slug", l.scenario); err == nil {
+					lesson.Set("scenario", scenario.Id)
+				}
+			}
+			if err := app.Save(lesson); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

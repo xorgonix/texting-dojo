@@ -12,5 +12,13 @@
   "debug": false,
   "scheduler": {
     "poll_interval_seconds": 30
+  },
+  "payment": {
+    "webhook_secret": ""
+  },
+  "bunny": {
+    "library_id": "",
+    "token_key": "",
+    "embed_base_url": ""
   }
 }

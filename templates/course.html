@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="mx-auto max-w-3xl">
+    <h1 class="text-3xl font-bold">My Courses</h1>
+    <p class="text-base-content/60 mt-2">Everything you're enrolled in.</p>
+
+    {{if .Enrolled}}
+    <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {{range .Enrolled}}
+        <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title">{{.Title}}</h2>
+                <span class="badge badge-success badge-sm badge-outline">Active</span>
+                <p class="text-sm text-base-content/60">{{.Modules}} modules and lessons</p>
+                <div class="card-actions justify-end mt-2">
+                    <a href="/course/{{.Slug}}/overview" class="btn btn-primary btn-sm">Open Course</a>
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+    {{else}}
+    <div class="card bg-base-200 shadow-sm mt-8">
+        <div class="card-body items-center text-center">
+            <h2 class="card-title justify-center">No courses yet</h2>
+            <p class="text-base-content/60">Enrollments appear here after purchase.</p>
+            <a href="/course/dating" class="btn btn-primary mt-3">Browse Courses</a>
+        </div>
+    </div>
+    {{end}}
+</div>
+{{end}}

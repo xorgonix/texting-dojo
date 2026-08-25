@@ -15,6 +15,8 @@ type Config struct {
 	LLM       LLMConfig       `json:"llm"`
 	Debug     bool            `json:"debug"`
 	Scheduler SchedulerConfig `json:"scheduler"`
+	Payment   PaymentConfig   `json:"payment"`
+	Bunny     BunnyConfig     `json:"bunny"`
 }
 
 type ServerConfig struct {
@@ -31,6 +33,16 @@ type LLMConfig struct {
 
 type SchedulerConfig struct {
 	PollIntervalSeconds int `json:"poll_interval_seconds"`
+}
+
+type PaymentConfig struct {
+	WebhookSecret string `json:"webhook_secret"`
+}
+
+type BunnyConfig struct {
+	LibraryID    string `json:"library_id"`
+	TokenKey     string `json:"token_key"`
+	EmbedBaseURL string `json:"embed_base_url"`
 }
 
 func Load(path string) (Config, error) {

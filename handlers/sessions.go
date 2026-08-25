@@ -107,12 +107,18 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 			})
 		}
 
+		// Deep-link preselection: /session/new?scenario=<id>&persona=<id>
+		preselectScenario := strings.TrimSpace(e.Request.URL.Query().Get("scenario"))
+		preselectPersona := strings.TrimSpace(e.Request.URL.Query().Get("persona"))
+
 		return RenderPage(e, "new_session.html", &NewSessionPageView{
-			Title:         "New Session",
-			Content:       "new_session",
-			User:          GetAuthRecord(e, app),
-			Scenarios:     scenarios,
-			PersonaGroups: personaGroups,
+			Title:             "New Session",
+			Content:           "new_session",
+			User:              GetAuthRecord(e, app),
+			Scenarios:         scenarios,
+			PersonaGroups:     personaGroups,
+			PreselectScenario: preselectScenario,
+			PreselectPersona:  preselectPersona,
 		})
 	}
 }

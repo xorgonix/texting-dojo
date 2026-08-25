@@ -80,6 +80,12 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.POST("/session/{id}/restore", archiveSessionHandler(e.App, false))
 		e.Router.POST("/session/{id}/delete", deleteSessionHandler(e.App))
 
+		// Course LMS
+		e.Router.GET("/course", courseOverviewHandler(e.App))
+		e.Router.POST("/api/webhooks/payment", paymentWebhookHandler(e.App, services.Config))
+		e.Router.GET("/course/{course_slug}", courseOpenHandler(e.App, services.Config))
+		e.Router.GET("/course/{course_slug}/{lesson_slug}", lessonPageHandler(e.App, services.Config))
+
 		return e.Next()
 	})
 }

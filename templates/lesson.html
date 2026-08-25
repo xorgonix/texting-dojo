@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="mx-auto max-w-3xl">
+    <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Breadcrumb">
+        <ul><li><a href="/course">My Courses</a></li><li>{{.Course.Title}}</li></ul>
+    </nav>
+
+    <h1 class="mt-2 text-3xl font-bold">{{.Lesson.Title}}</h1>
+    {{if .Lesson.Summary}}<p class="mt-2 text-base-content/70">{{.Lesson.Summary}}</p>{{end}}
+
+    {{if .EmbedURL}}
+    <div class="mt-6 aspect-video w-full overflow-hidden rounded-xl border border-base-300 bg-black">
+        <iframe src="{{.EmbedURL}}"
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                allowfullscreen="true"
+                class="size-full"
+                title="{{.Lesson.Title}}"></iframe>
+    </div>
+    {{else}}
+    <div class="alert alert-warning mt-6">
+        <span>This lesson's video is not provisioned yet (missing Bunny Stream configuration or video ID). The drill below still works!</span>
+    </div>
+    {{end}}
+
+    {{if .ScenarioID}}
+    <div class="card bg-base-200 border border-base-300 mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-6">
+        <div>
+            <h3 class="font-bold text-lg">Test This Lesson in the Simulator</h3>
+            <p class="text-sm text-base-content/70">Rehearse this exact situation against AI personas before moving on.</p>
+        </div>
+        <a href="/session/new?scenario={{.ScenarioID}}" class="btn btn-primary whitespace-nowrap">
+            🚀 Launch Lesson Drill
+        </a>
+    </div>
+    {{end}}
+</div>
+{{end}}

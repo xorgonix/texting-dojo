@@ -164,11 +164,13 @@ type DashboardPageView struct {
 }
 
 type NewSessionPageView struct {
-	Title         string
-	Content       string
-	User          *core.Record
-	Scenarios     []ScenarioView
-	PersonaGroups []PersonaGroupView
+	Title             string
+	Content           string
+	User              *core.Record
+	Scenarios         []ScenarioView
+	PersonaGroups     []PersonaGroupView
+	PreselectScenario string
+	PreselectPersona  string
 }
 
 type ChatPageView struct {

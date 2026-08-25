@@ -18,7 +18,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {{range .Scenarios}}
                 <label class="flex items-start gap-3 rounded-xl border border-base-300 bg-base-200 p-4 cursor-pointer transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
-                    <input type="radio" name="scenario" value="{{.Id}}" class="radio radio-primary mt-1" required />
+                    <input type="radio" name="scenario" value="{{.Id}}" class="radio radio-primary mt-1" {{if and $.PreselectScenario (eq .Id $.PreselectScenario)}}checked{{end}} required />
                     <span class="min-w-0">
                         <span class="block font-semibold">{{.Name}}</span>
                         <span class="mt-1 block text-sm text-base-content/60">{{.Description}}</span>
@@ -51,7 +51,7 @@
                     {{range .Personas}}
                     <div class="rounded-xl border border-base-300 bg-base-200 p-3 transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
                         <label class="flex cursor-pointer items-start gap-3">
-                            <input type="radio" name="persona" value="{{.Id}}" class="radio radio-primary" required />
+                            <input type="radio" name="persona" value="{{.Id}}" class="radio radio-primary" {{if and $.PreselectPersona (eq .Id $.PreselectPersona)}}checked{{end}} required />
                             <span class="min-w-0">
                                 <span class="block font-semibold">{{.Name}}</span>
                                 <span class="mt-2 flex flex-wrap gap-1">

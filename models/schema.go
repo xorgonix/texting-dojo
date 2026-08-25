@@ -227,6 +227,49 @@ func flowStepsCollection() *core.Collection {
 	return col
 }
 
+func coursesCollection() *core.Collection {
+	col := core.NewBaseCollection("courses")
+	col.Fields.Add(
+		&core.TextField{Name: "title", Required: true},
+		&core.TextField{Name: "slug", Required: true},
+		&core.EditorField{Name: "description"},
+		&core.NumberField{Name: "price_cents"},
+		&core.SelectField{Name: "status", Values: []string{"draft", "active", "archived"}},
+	)
+	return col
+}
+
+func modulesCollection() *core.Collection {
+	col := core.NewBaseCollection("modules")
+	col.Fields.Add(
+		&core.TextField{Name: "title", Required: true},
+		&core.NumberField{Name: "order"},
+		&core.EditorField{Name: "description"},
+	)
+	return col
+}
+
+func lessonsCollection() *core.Collection {
+	col := core.NewBaseCollection("lessons")
+	col.Fields.Add(
+		&core.TextField{Name: "title", Required: true},
+		&core.TextField{Name: "slug", Required: true},
+		&core.NumberField{Name: "order"},
+		&core.TextField{Name: "bunny_video_id", Required: true},
+		&core.EditorField{Name: "summary_md"},
+	)
+	return col
+}
+
+func userEnrollmentsCollection() *core.Collection {
+	col := core.NewBaseCollection("user_enrollments")
+	col.Fields.Add(
+		&core.SelectField{Name: "status", Values: []string{"active", "canceled", "refunded"}},
+		&core.DateField{Name: "enrolled_at"},
+	)
+	return col
+}
+
 func addRelationField(app core.App, collectionName string, fieldName string, relatedCollectionName string, multiple bool) error {
 	col, err := app.FindCollectionByNameOrId(collectionName)
 	if err != nil {
@@ -271,6 +314,10 @@ func RegisterCollections(app core.App) error {
 		memoryEventsCollection(),
 		flowRunsCollection(),
 		flowStepsCollection(),
+		coursesCollection(),
+		modulesCollection(),
+		lessonsCollection(),
+		userEnrollmentsCollection(),
 	}
 
 	for _, col := range pass1 {
@@ -308,6 +355,11 @@ func RegisterCollections(app core.App) error {
 		{"flow_runs", "user", "users", "false"},
 		{"flow_runs", "session", "sessions", "false"},
 		{"flow_steps", "flow_run", "flow_runs", "false"},
+		{"modules", "course", "courses", "false"},
+		{"lessons", "module", "modules", "false"},
+		{"lessons", "scenario", "scenarios", "false"},
+		{"user_enrollments", "user", "users", "false"},
+		{"user_enrollments", "course", "courses", "false"},
 	}
 
 	for _, r := range relations {
