@@ -20,6 +20,23 @@ const authCookieName = "auth_cookie"
 // templateFuncs are available to every rendered template.
 var templateFuncs = template.FuncMap{
 	"list": func(items ...any) []any { return items },
+	"add": func(a, b any) any {
+		switch x := a.(type) {
+		case int:
+			if y, ok := b.(int); ok {
+				return x + y
+			}
+		case float64:
+			if y, ok := b.(float64); ok {
+				return x + y
+			}
+		case int64:
+			if y, ok := b.(int64); ok {
+				return x + y
+			}
+		}
+		return nil
+	},
 }
 
 func InitTemplates() error {
