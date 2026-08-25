@@ -1,7 +1,15 @@
 {{define "navbar"}}
-<nav class="border-b border-base-300 bg-base-100" aria-label="Primary navigation" x-data="{ menuOpen: false, cookieNotice: localStorage.getItem('rehearse_cookie_notice') === 'dismissed' }">
+{{$tracks := list
+    (list "Modern Dating" "/course/modern-dating")
+    (list "Second Chapter" "/course/second-chapter")
+    (list "Executive Comms" "/course/business-communication")
+    (list "De-Escalation" "/course/de-escalation")
+    (list "Boundaries" "/course/boundaries")
+    (list "Cold DM" "/course/cold-dm")
+    (list "Casual English" "/course/conversational-nuance")}}
+<nav class="sticky top-0 z-40 border-b border-base-300 bg-base-100/95 backdrop-blur" aria-label="Primary navigation" x-data="{ menuOpen: false, coursesOpen: false }">
     <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <a href="/dashboard" class="brand-font inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="Rehearse home">
+        <a href="{{if .User}}/dashboard{{else}}/{{end}}" class="brand-font inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="Rehearse home">
             <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content"><i data-lucide="message-square" class="size-4"></i></span>
             Rehearse
         </a>
@@ -9,12 +17,21 @@
         {{if .User}}
         <div class="desktop-nav hidden items-center gap-1 md:flex">
             <a href="/dashboard" class="btn btn-ghost btn-sm">Practice</a>
+            <details class="dropdown dropdown-hover dropdown-end">
+                <summary class="btn btn-ghost btn-sm">Courses <i data-lucide="chevron-down" class="size-3.5"></i></summary>
+                <ul class="dropdown-content menu z-30 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                    <li class="menu-title"><span>Course Tracks</span></li>
+                    {{range $tracks}}
+                    <li><a href="{{index . 1}}">{{index . 0}}</a></li>
+                    {{end}}
+                </ul>
+            </details>
             <a href="/people" class="btn btn-ghost btn-sm">People</a>
             <a href="/debriefs" class="btn btn-ghost btn-sm">Debriefs</a>
             <a href="/course" class="btn btn-ghost btn-sm">My Courses</a>
-            <a href="/help" class="btn btn-ghost btn-sm" aria-label="Help"><i data-lucide="circle-help" class="size-4"></i></a>
+            <a href="/help" class="btn btn-ghost btn-square btn-sm" aria-label="Help"><i data-lucide="circle-help" class="size-4"></i></a>
             <details class="dropdown dropdown-end">
-                <summary class="btn btn-ghost btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
+                <summary class="btn btn-ghost btn-square btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
                 <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
                     <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
                     <li><a href="/delete-data">Account settings</a></li>
@@ -28,6 +45,17 @@
         </button>
         {{else}}
         <div class="desktop-nav hidden items-center gap-1 sm:flex">
+            <details class="dropdown dropdown-hover dropdown-end">
+                <summary class="btn btn-ghost btn-sm">Courses <i data-lucide="chevron-down" class="size-3.5"></i></summary>
+                <ul class="dropdown-content menu z-30 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                    <li class="menu-title"><span>Practice Tracks</span></li>
+                    {{range $tracks}}
+                    <li><a href="{{index . 1}}">{{index . 0}}</a></li>
+                    {{end}}
+                    <li><a href="/course/dating">The Modern Dating Playbook</a></li>
+                    <li><a href="/guide/vibe-check">Anti-Pattern Field Guide</a></li>
+                </ul>
+            </details>
             <a href="/help" class="btn btn-ghost btn-sm">Help</a>
             <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
             <a href="/register" class="btn btn-primary btn-sm">Create account</a>
@@ -38,10 +66,18 @@
         {{end}}
     </div>
 
-    <div id="mobile-nav" x-show="menuOpen" x-cloak @click.outside="menuOpen = false" class="border-t border-base-300 bg-base-100 px-4 py-3 md:hidden">
+    <div id="mobile-nav" x-show="menuOpen" x-cloak @click.outside="menuOpen = false" class="max-h-[80dvh] overflow-y-auto border-t border-base-300 bg-base-100 px-4 py-3 md:hidden">
         {{if .User}}
         <div class="grid gap-1">
             <a href="/dashboard" class="btn btn-ghost justify-start">Practice</a>
+            <button type="button" class="btn btn-ghost justify-between" @click="coursesOpen = !coursesOpen" :aria-expanded="coursesOpen.toString()">
+                Courses <i data-lucide="chevron-down" class="size-4 transition-transform" :class="coursesOpen && 'rotate-180'"></i>
+            </button>
+            <div x-show="coursesOpen" x-cloak class="ml-4 grid gap-1 border-l border-base-300 pl-3">
+                {{range $tracks}}
+                <a href="{{index . 1}}" class="btn btn-ghost btn-sm justify-start">{{index . 0}}</a>
+                {{end}}
+            </div>
             <a href="/people" class="btn btn-ghost justify-start">People</a>
             <a href="/debriefs" class="btn btn-ghost justify-start">Debriefs</a>
             <a href="/course" class="btn btn-ghost justify-start">My Courses</a>
@@ -52,6 +88,16 @@
         </div>
         {{else}}
         <div class="grid gap-1">
+            <button type="button" class="btn btn-ghost justify-between" @click="coursesOpen = !coursesOpen" :aria-expanded="coursesOpen.toString()">
+                Courses <i data-lucide="chevron-down" class="size-4 transition-transform" :class="coursesOpen && 'rotate-180'"></i>
+            </button>
+            <div x-show="coursesOpen" x-cloak class="ml-4 grid gap-1 border-l border-base-300 pl-3">
+                {{range $tracks}}
+                <a href="{{index . 1}}" class="btn btn-ghost btn-sm justify-start">{{index . 0}}</a>
+                {{end}}
+                <a href="/course/dating" class="btn btn-ghost btn-sm justify-start">The Modern Dating Playbook</a>
+                <a href="/guide/vibe-check" class="btn btn-ghost btn-sm justify-start">Anti-Pattern Field Guide</a>
+            </div>
             <a href="/help" class="btn btn-ghost justify-start">Help</a>
             <a href="/login" class="btn btn-ghost justify-start">Log in</a>
             <a href="/register" class="btn btn-primary justify-start">Create account</a>

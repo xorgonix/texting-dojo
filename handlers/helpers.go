@@ -17,6 +17,11 @@ var templateCache sync.Map
 
 const authCookieName = "auth_cookie"
 
+// templateFuncs are available to every rendered template.
+var templateFuncs = template.FuncMap{
+	"list": func(items ...any) []any { return items },
+}
+
 func InitTemplates() error {
 	b, err := os.ReadFile(filepath.Join("templates", "layout.html"))
 	if err != nil {
@@ -47,7 +52,7 @@ func renderTemplate(name string, data any) (string, error) {
 	}
 
 	combined := layoutHTML + "\n" + string(navbarHTML) + "\n" + string(pageContent)
-	tmpl, err := template.New(name).Parse(combined)
+	tmpl, err := template.New(name).Funcs(templateFuncs).Parse(combined)
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +92,7 @@ func renderFragment(name string, data any) (string, error) {
 		return "", err
 	}
 
-	tmpl, err := template.New(name).Parse(string(pageContent))
+	tmpl, err := template.New(name).Funcs(templateFuncs).Parse(string(pageContent))
 	if err != nil {
 		return "", err
 	}
