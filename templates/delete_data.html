@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="mx-auto max-w-2xl">
+    <h1 class="text-3xl font-bold">Delete Your Account &amp; Data</h1>
+
+    <div class="card bg-base-200 shadow-sm mt-6">
+        <div class="card-body">
+            <h2 class="card-title">What gets deleted</h2>
+            <ul class="text-sm text-base-content/75 space-y-1 list-disc list-inside">
+                <li>All practice sessions and their full message histories</li>
+                <li>All debrief reports and coach feedback</li>
+                <li>All persona memories and memory events about you</li>
+                <li>All course enrollments</li>
+                <li>Your account record itself</li>
+            </ul>
+            <div class="alert alert-warning mt-3 text-sm">
+                <span>This action is permanent and cannot be undone. There is no grace period once deletion completes.</span>
+            </div>
+
+            {{if .User}}
+            <form hx-post="/account/delete" hx-confirm="Really delete your account and ALL conversations? This cannot be undone." class="mt-4">
+                <button type="submit" class="btn btn-error">Delete My Account &amp; Conversations</button>
+            </form>
+            {{else}}
+            <div class="mt-4 flex items-center justify-between gap-3">
+                <span class="text-sm text-base-content/60">Log in first to delete your data.</span>
+                <a href="/login" class="btn btn-primary btn-sm">Log In</a>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</div>
+{{end}}

@@ -6,9 +6,11 @@ import (
 	"html"
 	"net/http"
 	"strings"
+	"time"
 
 	"texting-dojo/flows"
 	"texting-dojo/internal/debuglog"
+	"texting-dojo/internal/security"
 	"texting-dojo/llm"
 	"texting-dojo/nodes"
 
@@ -374,6 +376,10 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 	}
 }
 
+// messageRateLimiter caps practice turns at 30 per hour per user to protect
+// the LLM backend from token exhaustion.
+var messageRateLimiter = security.NewRateLimiter(30, time.Hour)
+
 func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
 		user := GetAuthRecord(e, app)
@@ -398,6 +404,15 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 		if content == "" {
 			e.Response.Header().Set("HX-Retarget", "#chat-error")
 			return e.HTML(http.StatusBadRequest, "<div class='alert alert-error'>Type a message before sending.</div>")
+		}
+
+		if !messageRateLimiter.Allow(user.Id) {
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusTooManyRequests, `<div class="alert alert-warning text-xs mt-2"><span>⚠️ You've reached your practice turn limit for this hour (30/30). Take a short break and resume soon!</span></div>`)
+		}
+		if verdict := security.ModerateInput(content); verdict.Blocked {
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusUnprocessableEntity, fmt.Sprintf(`<div class="alert alert-warning text-xs mt-2"><span>%s</span></div>`, html.EscapeString(verdict.Reason)))
 		}
 
 		latestMessages, err := app.FindRecordsByFilter(
@@ -740,39 +755,8 @@ func deleteSessionHandler(app core.App) func(e *core.RequestEvent) error {
 		}
 
 		if err := app.RunInTransaction(func(txApp core.App) error {
-			if err := deleteRecordsForSession(txApp, "messages", sessionID); err != nil {
+			if err := deleteSessionCascade(txApp, sessionID); err != nil {
 				return err
-			}
-			if err := deleteRecordsForSession(txApp, "scheduled_messages", sessionID); err != nil {
-				return err
-			}
-			if err := deleteRecordsForSession(txApp, "debriefs", sessionID); err != nil {
-				return err
-			}
-			if err := deleteRecordsForSession(txApp, "session_memories", sessionID); err != nil {
-				return err
-			}
-			if err := deleteRecordsForSession(txApp, "memory_events", sessionID); err != nil {
-				return err
-			}
-
-			runs, err := txApp.FindRecordsByFilter("flow_runs", "session = {:sessionId}", "", 500, 0, map[string]any{"sessionId": sessionID})
-			if err != nil {
-				return err
-			}
-			for _, run := range runs {
-				steps, err := txApp.FindRecordsByFilter("flow_steps", "flow_run = {:flowRunId}", "", 500, 0, map[string]any{"flowRunId": run.Id})
-				if err != nil {
-					return err
-				}
-				for _, step := range steps {
-					if err := txApp.Delete(step); err != nil {
-						return err
-					}
-				}
-				if err := txApp.Delete(run); err != nil {
-					return err
-				}
 			}
 			txSession, err := txApp.FindRecordById("sessions", sessionID)
 			if err != nil {

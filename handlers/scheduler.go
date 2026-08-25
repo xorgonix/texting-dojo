@@ -17,7 +17,16 @@ type Scheduler struct {
 	ticker   *time.Ticker
 	interval time.Duration
 	stop     chan struct{}
+
+	maintenanceTicker *time.Ticker
 }
+
+// abandonedSessionMaxAge is how long a session can stay untouched in the
+// active state before background maintenance marks it as abandoned.
+const abandonedSessionMaxAge = 48 * time.Hour
+
+// maintenanceInterval controls how often the abandoned-session cleaner runs.
+const maintenanceInterval = 6 * time.Hour
 
 func NewScheduler(app core.App, engine *llm.PersonaEngine, interval time.Duration) *Scheduler {
 	return &Scheduler{
@@ -41,11 +50,57 @@ func (s *Scheduler) Start() {
 			}
 		}
 	}()
+
+	s.maintenanceTicker = time.NewTicker(maintenanceInterval)
+	go func() {
+		for {
+			select {
+			case <-s.maintenanceTicker.C:
+				s.cleanAbandonedSessions()
+			case <-s.stop:
+				s.maintenanceTicker.Stop()
+				return
+			}
+		}
+	}()
+
 	log.Println("Scheduler started")
 }
 
 func (s *Scheduler) Stop() {
 	close(s.stop)
+}
+
+// cleanAbandonedSessions marks long-inactive sessions as abandoned so
+// dashboards stay clean and stale sessions stop polling.
+func (s *Scheduler) cleanAbandonedSessions() {
+	cutoff := time.Now().UTC().Add(-abandonedSessionMaxAge).Format(time.RFC3339)
+
+	sessions, err := s.app.FindRecordsByFilter(
+		"sessions",
+		"status = 'active' && updated < {:cutoff}",
+		"",
+		200, 0,
+		map[string]any{"cutoff": cutoff},
+	)
+	if err != nil {
+		log.Printf("Abandoned session cleanup failed: %v", err)
+		return
+	}
+	if len(sessions) == 0 {
+		return
+	}
+
+	count := 0
+	for _, session := range sessions {
+		session.Set("status", "abandoned")
+		if err := s.app.Save(session); err != nil {
+			log.Printf("Failed to abandon session %s: %v", session.Id, err)
+			continue
+		}
+		count++
+	}
+	log.Printf("Marked %d inactive session(s) as abandoned", count)
 }
 
 func (s *Scheduler) processDueMessages() {

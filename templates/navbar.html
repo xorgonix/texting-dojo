@@ -1,5 +1,5 @@
 {{define "navbar"}}
-<nav class="border-b border-base-300 bg-base-100" aria-label="Primary navigation" x-data="{ menuOpen: false }">
+<nav class="border-b border-base-300 bg-base-100" aria-label="Primary navigation" x-data="{ menuOpen: false, cookieNotice: localStorage.getItem('rehearse_cookie_notice') === 'dismissed' }">
     <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <a href="/dashboard" class="brand-font inline-flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="Rehearse home">
             <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content"><i data-lucide="message-square" class="size-4"></i></span>
@@ -17,6 +17,7 @@
                 <summary class="btn btn-ghost btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
                 <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
                     <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
+                    <li><a href="/delete-data">Account settings</a></li>
                     <li><a href="/logout">Log out</a></li>
                 </ul>
             </details>
@@ -58,4 +59,11 @@
         {{end}}
     </div>
 </nav>
+
+<div x-show="!cookieNotice" x-cloak x-transition.opacity class="toast toast-center toast-bottom z-50 mb-4">
+    <div class="alert alert-info text-sm max-w-md shadow-lg">
+        <span>We use one essential session cookie strictly to keep you logged in. No tracking, no ads.</span>
+        <button type="button" class="btn btn-ghost btn-xs" @click="cookieNotice = true; localStorage.setItem('rehearse_cookie_notice', 'dismissed')" aria-label="Dismiss cookie notice">Got it</button>
+    </div>
+</div>
 {{end}}
