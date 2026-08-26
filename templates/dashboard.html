@@ -44,8 +44,8 @@
                 {{range .Sessions}}
                 <article class="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <a href="/session/{{.Id}}" class="font-semibold hover:underline">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Untitled practice{{end}}</a>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                            <a href="/session/{{.Id}}" class="font-semibold hover:underline break-words leading-snug">{{if .ScenarioName}}{{.ScenarioName}}{{else}}Untitled practice{{end}}</a>
                             {{if .HasDebrief}}<span class="text-xs text-success">Feedback ready</span>{{end}}
                         </div>
                         <p class="mt-1 text-sm text-base-content/60">{{.PersonaName}} · {{.MessageCount}} messages · {{.Mode}}</p>
