@@ -14,6 +14,11 @@ import (
 
 var ErrSessionContextMissing = errors.New("session context missing")
 
+// TurnHistoryWindow caps how many recent messages the turn prompt sees.
+// Long-term context flows through injected persona memory instead of raw
+// chat logs, so the LLM never drowns in obsolete transcript.
+const TurnHistoryWindow = 12
+
 type PracticeContext struct {
 	Session       *core.Record
 	Persona       *core.Record
@@ -66,12 +71,33 @@ func LoadPracticeRecords(app core.App, session *core.Record) (*core.Record, *cor
 	return persona, scenario, nil
 }
 
+// BuildConversationHistory loads the FULL chronological conversation (all
+// user+persona messages). Used by debrief and memory extraction, which must
+// see everything.
 func BuildConversationHistory(app core.App, sessionId string) ([]llm.ConversationMessage, error) {
+	return buildConversationHistorySlice(app, sessionId, 0)
+}
+
+// BuildConversationHistoryWindow loads only the most recent `limit`
+// conversation messages in chronological order: fetch newest-first by
+// sequence, then reverse. Used for turn prompts so context stays bounded.
+func BuildConversationHistoryWindow(app core.App, sessionId string, limit int) ([]llm.ConversationMessage, error) {
+	if limit <= 0 {
+		limit = TurnHistoryWindow
+	}
+	return buildConversationHistorySlice(app, sessionId, limit)
+}
+
+func buildConversationHistorySlice(app core.App, sessionId string, limit int) ([]llm.ConversationMessage, error) {
+	sort := "sequence"
+	if limit > 0 {
+		sort = "-sequence"
+	}
 	records, err := app.FindRecordsByFilter(
 		"messages",
 		"session = {:sessionId}",
-		"sequence",
-		100, 0,
+		sort,
+		limit, 0,
 		map[string]any{"sessionId": sessionId},
 	)
 	if err != nil {
@@ -88,6 +114,9 @@ func BuildConversationHistory(app core.App, sessionId string) ([]llm.Conversatio
 			Role:    speaker,
 			Content: r.GetString("content"),
 		})
+	}
+	if limit > 0 {
+		slices.Reverse(history)
 	}
 	return history, nil
 }
@@ -185,7 +214,7 @@ func BuildPracticeContext(app core.App, session *core.Record, persona *core.Reco
 		return PracticeContext{}, ErrSessionContextMissing
 	}
 
-	history, err := BuildConversationHistory(app, session.Id)
+	history, err := BuildConversationHistoryWindow(app, session.Id, TurnHistoryWindow)
 	if err != nil {
 		return PracticeContext{}, err
 	}
