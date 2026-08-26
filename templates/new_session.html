@@ -50,14 +50,18 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch">
                     {{range .Personas}}
                     <div class="rounded-xl border border-base-300 bg-base-200 p-3 transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10 flex flex-col">
-                        <label class="flex cursor-pointer items-start gap-3">
+                        <label class="flex cursor-pointer items-start gap-3 flex-1">
                             <input type="radio" name="persona" value="{{.Id}}" class="radio radio-primary shrink-0" {{if and $.PreselectPersona (eq .Id $.PreselectPersona)}}checked{{end}} required />
-                            <span class="min-w-0">
-                                <span class="block font-semibold break-words leading-snug">{{.Name}}</span>
-                                <span class="mt-2 flex flex-wrap gap-1">
-                                    <span class="badge badge-sm badge-outline break-words whitespace-normal">{{.BestFor}}</span>
-                                    <span class="badge badge-sm badge-neutral break-words whitespace-normal">{{.TextingHabit}}</span>
+                            <span class="min-w-0 space-y-1.5">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="font-bold break-words leading-snug">{{.Name}}</span>
+                                    <span class="badge badge-sm badge-outline shrink-0 whitespace-normal break-words text-right">{{.BestFor}}</span>
                                 </span>
+                                <span class="block text-xs text-base-content/70 leading-relaxed line-clamp-2">{{.PublicProfile}}</span>
+                                {{if .VoiceSample}}
+                                <span class="block bg-base-100 rounded-lg p-2 text-xs italic text-base-content/80 border border-base-300 line-clamp-2">&ldquo;{{.VoiceSample}}&rdquo;</span>
+                                {{end}}
+                                <span class="badge badge-sm badge-neutral break-words whitespace-normal">{{.TextingHabit}}</span>
                             </span>
                         </label>
                         <button type="button" class="btn btn-xs btn-ghost mt-2 text-info" @click.stop.prevent="inspectedPersona = { name: '{{js .Name}}', profile: '{{js .PublicProfile}}', voice: '{{js .VoiceSample}}', pattern: '{{js .StablePattern}}' }; $refs.personaModal.showModal()">Inspect</button>
