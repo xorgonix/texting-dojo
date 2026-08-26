@@ -83,6 +83,16 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.GET("/stories/cold-dm", storiesHandler(e.App, "cold-dm"))
 		e.Router.GET("/stories/conversational-nuance", storiesHandler(e.App, "conversational-nuance"))
 
+		// Launch hygiene: crawler rules + favicon (kills constant 404 log spam)
+		e.Router.GET("/robots.txt", func(e *core.RequestEvent) error {
+			e.Response.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			return e.String(http.StatusOK, "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /_/\n")
+		})
+		e.Router.GET("/favicon.ico", faviconSVGHandler)
+
+		// Friendly branded 404 for anything unmatched (registered last).
+		e.Router.GET("/{path...}", notFoundPageHandler(e.App))
+
 		e.Router.GET("/login", loginPageHandler)
 		e.Router.POST("/login", loginHandler(e.App))
 		e.Router.GET("/register", registerPageHandler)
@@ -93,6 +103,7 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.GET("/terms", termsPageHandler(e.App))
 		e.Router.GET("/delete-data", deleteDataPageHandler(e.App))
 		e.Router.POST("/account/delete", deleteAccountHandler(e.App))
+		e.Router.GET("/forgot-password", staticTrackPage(e.App, "forgot_password.html", "Reset Your Password", "forgot_password"))
 		e.Router.GET("/login-success", loginSuccessPageHandler(e.App))
 		e.Router.GET("/register-success", registerSuccessPageHandler(e.App))
 

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -20,6 +21,7 @@ const authCookieName = "auth_cookie"
 // templateFuncs are available to every rendered template.
 var templateFuncs = template.FuncMap{
 	"list": func(items ...any) []any { return items },
+	"year": func() int { return time.Now().Year() },
 	"add": func(a, b any) any {
 		switch x := a.(type) {
 		case int:
@@ -68,7 +70,12 @@ func renderTemplate(name string, data any) (string, error) {
 		return "", err
 	}
 
-	combined := layoutHTML + "\n" + string(navbarHTML) + "\n" + string(pageContent)
+	footerHTML, err := os.ReadFile(filepath.Join("templates", "footer.html"))
+	if err != nil {
+		return "", err
+	}
+
+	combined := layoutHTML + "\n" + string(navbarHTML) + "\n" + string(footerHTML) + "\n" + string(pageContent)
 	tmpl, err := template.New(name).Funcs(templateFuncs).Parse(combined)
 	if err != nil {
 		return "", err

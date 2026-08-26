@@ -1,0 +1,53 @@
+{{define "footer"}}
+<footer class="border-t border-base-300 bg-base-200/60 mt-16">
+    <div class="mx-auto max-w-6xl px-4 py-10 grid grid-cols-2 gap-8 sm:grid-cols-4 text-sm">
+        <div class="col-span-2 sm:col-span-1">
+            <p class="brand-font inline-flex items-center gap-2 text-base font-bold">
+                <span class="grid size-7 place-items-center rounded-lg bg-primary text-primary-content"><i data-lucide="message-square" class="size-3.5"></i></span>
+                Rehearse
+            </p>
+            <p class="mt-2 text-xs leading-relaxed text-base-content/60">A risk-free rehearsal space for the conversations that matter. Practice before you hit send.</p>
+        </div>
+
+        <nav aria-label="Practice tracks">
+            <h3 class="footer-title">Practice</h3>
+            <ul class="mt-2 space-y-1.5">
+                <li><a href="/course/modern-dating" class="link link-hover">Modern Dating</a></li>
+                <li><a href="/course/second-chapter" class="link link-hover">Second Chapter</a></li>
+                <li><a href="/course/business-communication" class="link link-hover">Executive Comms</a></li>
+                <li><a href="/course/de-escalation" class="link link-hover">De-Escalation</a></li>
+                <li><a href="/course/boundaries" class="link link-hover">Boundaries</a></li>
+                <li><a href="/course/cold-dm" class="link link-hover">Cold DM</a></li>
+                <li><a href="/course/conversational-nuance" class="link link-hover">Casual English</a></li>
+            </ul>
+        </nav>
+
+        <nav aria-label="Legal and compliance">
+            <h3 class="footer-title">Legal</h3>
+            <ul class="mt-2 space-y-1.5">
+                <li><a href="/privacy" class="link link-hover">Privacy Policy</a></li>
+                <li><a href="/terms" class="link link-hover">Terms of Service</a></li>
+                <li><a href="/delete-data" class="link link-hover">Delete Your Data</a></li>
+                <li><a href="/forgot-password" class="link link-hover">Reset Password</a></li>
+            </ul>
+        </nav>
+
+        <nav aria-label="Support">
+            <h3 class="footer-title">Support</h3>
+            <ul class="mt-2 space-y-1.5">
+                <li><a href="/help" class="link link-hover">Help &amp; Guide</a></li>
+                <li><a href="/register" class="link link-hover">Create Account</a></li>
+                <li><a href="/login" class="link link-hover">Log In</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="border-t border-base-300">
+        <div class="mx-auto max-w-6xl px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-base-content/50">
+            <span>© {{year}} Rehearse. All rights reserved.</span>
+            <span>AI personas are educational simulations — not professional advice. Built by humans who occasionally text back too slowly.</span>
+        </div>
+    </div>
+</footer>
+<style>.footer-title { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgb(from var(--color-base-content) r g b / 55%); }</style>
+{{end}}
