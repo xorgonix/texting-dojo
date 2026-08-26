@@ -376,8 +376,25 @@ func RegisterCollections(app core.App) error {
 	if err := addConflictPersonaSet(app); err != nil {
 		return err
 	}
+	if err := addShareTokenField(app); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+// addShareTokenField gives sessions an optional public share token so users
+// can send read-only dialog links to friends without exposing private data.
+func addShareTokenField(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("sessions")
+	if err != nil {
+		return err
+	}
+	if col.Fields.GetByName("share_token") != nil {
+		return nil
+	}
+	col.Fields.Add(&core.TextField{Name: "share_token"})
+	return app.Save(col)
 }
 
 // addConflictPersonaSet extends personas.persona_set with the "conflict" set

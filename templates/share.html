@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="max-w-md mx-auto">
+    <div class="text-center mb-6">
+        <p class="text-xs uppercase tracking-wide text-base-content/50">Practice dialog</p>
+        <h1 class="mt-1 text-2xl font-bold">{{.ScenarioName}}</h1>
+        <p class="text-sm text-base-content/60">with {{.PersonaName}}</p>
+    </div>
+
+    <div class="card bg-base-200 shadow-sm">
+        <div class="card-body space-y-2">
+            {{range $m := .Messages}}
+            <div class="chat {{if eq $m.Speaker "user"}}chat-end{{else}}chat-start{{end}}">
+                <div class="chat-header text-xs text-base-content/55 mb-0.5">{{if eq $m.Speaker "user"}}You{{else}}{{$.PersonaName}}{{end}}</div>
+                <div class="chat-bubble {{if eq $m.Speaker "user"}}chat-bubble-primary{{end}} text-sm">{{$m.Content}}</div>
+            </div>
+            {{else}}
+            <p class="text-center text-sm text-base-content/60 py-6">This dialog is empty.</p>
+            {{end}}
+        </div>
+    </div>
+
+    <div class="card bg-primary text-primary-content shadow-md mt-6">
+        <div class="card-body items-center text-center py-6">
+            <h2 class="card-title justify-center text-lg">Want to rehearse like this?</h2>
+            <p class="text-sm opacity-90">Practice real conversations against AI personas — free 60-second drill, no account needed.</p>
+            <a href="/" class="btn btn-secondary btn-wide mt-2">Try a Free Drill</a>
+        </div>
+    </div>
+</div>
+{{end}}

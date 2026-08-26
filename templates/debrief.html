@@ -150,5 +150,20 @@
         <a href="/session/{{.Session.Id}}" class="btn btn-outline btn-sm sm:btn-md">Back to Chat</a>
         <a href="/dashboard" class="btn btn-outline btn-sm sm:btn-md">Dashboard</a>
     </div>
+
+    <div class="mt-6 mb-10 mx-auto max-w-md text-center">
+        <p class="text-sm font-medium mb-2">🏆 Proud of this one? Send it to a friend.</p>
+        <div id="share-link-container" class="min-h-10" aria-live="polite"></div>
+        <button hx-post="/session/{{.Session.Id}}/share"
+                hx-target="#share-link-container"
+                hx-swap="innerHTML"
+                hx-indicator="#share-spinner"
+                hx-disabled-elt="this"
+                class="btn btn-ghost btn-sm gap-1 mt-1">
+            <span id="share-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+            <i data-lucide="share-2" class="size-4"></i>
+            Share this dialog
+        </button>
+    </div>
 </div>
 {{end}}

@@ -40,6 +40,19 @@ func faviconSVGHandler(e *core.RequestEvent) error {
 	return e.String(http.StatusOK, svg)
 }
 
+// rootOrNotFoundHandler serves the marketing landing page for "/" and the
+// branded 404 page for any other unmatched GET path.
+func rootOrNotFoundHandler(app core.App) func(e *core.RequestEvent) error {
+	landing := landingPageHandler(app)
+	notFound := notFoundPageHandler(app)
+	return func(e *core.RequestEvent) error {
+		if e.Request.URL.Path == "/" || e.Request.URL.Path == "" {
+			return landing(e)
+		}
+		return notFound(e)
+	}
+}
+
 // notFoundPageHandler renders the branded error page for unmatched GETs with a
 // proper 404 status code.
 func notFoundPageHandler(app core.App) func(e *core.RequestEvent) error {

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f6df5">
     <title>{{.Title}} - Rehearse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,6 +43,11 @@
             .mobile-nav-trigger { display: none !important; }
             .desktop-nav { display: flex !important; }
         }
+        /* Mobile: prevent iOS from zooming on input focus (requires >=16px). */
+        @media (max-width: 640px) {
+            .input, .textarea, .select { font-size: 1rem !important; }
+        }
+        html { overflow-x: clip; }
     </style>
 </head>
 <body class="min-h-screen touch-manipulation bg-base-100 text-base-content">

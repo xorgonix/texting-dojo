@@ -46,7 +46,6 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		})
 
 		// Public routes
-		e.Router.GET("/", landingPageHandler(e.App))
 		e.Router.GET("/course/dating", datingSalesPageHandler(e.App))
 		e.Router.POST("/demo/turn", demoTurnHandler(e.App, engine, demoTracks[TrackClassic]))
 
@@ -90,8 +89,9 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		})
 		e.Router.GET("/favicon.ico", faviconSVGHandler)
 
-		// Friendly branded 404 for anything unmatched (registered last).
-		e.Router.GET("/{path...}", notFoundPageHandler(e.App))
+		// Root + friendly branded 404 via a single catch-all (registered last;
+		// ServeMux gives explicit patterns precedence over the wildcard).
+		e.Router.GET("/{path...}", rootOrNotFoundHandler(e.App))
 
 		e.Router.GET("/login", loginPageHandler)
 		e.Router.POST("/login", loginHandler(e.App))
@@ -128,6 +128,10 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		e.Router.POST("/session/{id}/archive", archiveSessionHandler(e.App, true))
 		e.Router.POST("/session/{id}/restore", archiveSessionHandler(e.App, false))
 		e.Router.POST("/session/{id}/delete", deleteSessionHandler(e.App))
+		e.Router.POST("/session/{id}/share", shareSessionHandler(e.App))
+
+		// Public read-only shared dialogs (sent to friends)
+		e.Router.GET("/s/{token}", sharedDialogPageHandler(e.App))
 
 		// Course LMS
 		e.Router.GET("/course", courseOverviewHandler(e.App))
