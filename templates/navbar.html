@@ -30,6 +30,17 @@
             <a href="/debriefs" class="btn btn-ghost btn-sm">Debriefs</a>
             <a href="/course" class="btn btn-ghost btn-sm">My Courses</a>
             <a href="/help" class="btn btn-ghost btn-square btn-sm" aria-label="Help"><i data-lucide="circle-help" class="size-4"></i></a>
+            <details class="dropdown dropdown-end" id="theme-switcher">
+                <summary class="btn btn-ghost btn-square btn-sm" aria-label="Switch theme"><i data-lucide="palette" class="size-4"></i></summary>
+                <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg" x-data @click="$el.closest('details').open = false">
+                    <li class="menu-title"><span>Theme</span></li>
+                    <li><button type="button" data-theme-dot="system"    data-theme-set="system"    class="flex items-center gap-2"><i data-lucide="monitor" class="size-4"></i> System (auto)</button></li>
+                    <li><button type="button" data-theme-dot="rehearse"  data-theme-set="rehearse"  class="flex items-center gap-2"><i data-lucide="sun" class="size-4"></i> Rehearse <span class="ml-auto text-xs text-base-content/50">light</span></button></li>
+                    <li><button type="button" data-theme-dot="slate"     data-theme-set="slate"     class="flex items-center gap-2"><i data-lucide="sun" class="size-4"></i> Slate <span class="ml-auto text-xs text-base-content/50">light</span></button></li>
+                    <li><button type="button" data-theme-dot="midnight"  data-theme-set="midnight"  class="flex items-center gap-2"><i data-lucide="moon" class="size-4"></i> Midnight <span class="ml-auto text-xs text-base-content/50">dark</span></button></li>
+                    <li><button type="button" data-theme-dot="cozy"      data-theme-set="cozy"      class="flex items-center gap-2"><i data-lucide="moon-star" class="size-4"></i> Cozy <span class="ml-auto text-xs text-base-content/50">dark</span></button></li>
+                </ul>
+            </details>
             <details class="dropdown dropdown-end">
                 <summary class="btn btn-ghost btn-square btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
                 <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
@@ -59,6 +70,17 @@
             <a href="/help" class="btn btn-ghost btn-sm">Help</a>
             <a href="/login" class="btn btn-ghost btn-sm">Log in</a>
             <a href="/register" class="btn btn-primary btn-sm">Create account</a>
+            <details class="dropdown dropdown-end" id="theme-switcher">
+                <summary class="btn btn-ghost btn-square btn-sm" aria-label="Switch theme"><i data-lucide="palette" class="size-4"></i></summary>
+                <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg" x-data @click="$el.closest('details').open = false">
+                    <li class="menu-title"><span>Theme</span></li>
+                    <li><button type="button" data-theme-dot="system"    data-theme-set="system"    class="flex items-center gap-2"><i data-lucide="monitor" class="size-4"></i> System (auto)</button></li>
+                    <li><button type="button" data-theme-dot="rehearse"  data-theme-set="rehearse"  class="flex items-center gap-2"><i data-lucide="sun" class="size-4"></i> Rehearse <span class="ml-auto text-xs text-base-content/50">light</span></button></li>
+                    <li><button type="button" data-theme-dot="slate"     data-theme-set="slate"     class="flex items-center gap-2"><i data-lucide="sun" class="size-4"></i> Slate <span class="ml-auto text-xs text-base-content/50">light</span></button></li>
+                    <li><button type="button" data-theme-dot="midnight"  data-theme-set="midnight"  class="flex items-center gap-2"><i data-lucide="moon" class="size-4"></i> Midnight <span class="ml-auto text-xs text-base-content/50">dark</span></button></li>
+                    <li><button type="button" data-theme-dot="cozy"      data-theme-set="cozy"      class="flex items-center gap-2"><i data-lucide="moon-star" class="size-4"></i> Cozy <span class="ml-auto text-xs text-base-content/50">dark</span></button></li>
+                </ul>
+            </details>
         </div>
         <button type="button" class="mobile-nav-trigger btn btn-ghost btn-sm sm:hidden" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-nav" aria-label="Toggle navigation">
             <i data-lucide="menu" class="size-5"></i>
@@ -83,6 +105,14 @@
             <a href="/course" class="btn btn-ghost justify-start">My Courses</a>
             <a href="/help" class="btn btn-ghost justify-start">Help</a>
             <a href="/session/new" class="btn btn-primary justify-start">New practice</a>
+            <div class="mt-2 grid grid-cols-2 gap-1 border-t border-base-300 pt-3 text-sm text-base-content/60">
+                <span class="col-span-2 text-xs uppercase tracking-wide">Theme</span>
+                <button type="button" data-theme-set="system"   class="btn btn-ghost btn-sm justify-start">System</button>
+                <button type="button" data-theme-set="rehearse" class="btn btn-ghost btn-sm justify-start">Rehearse</button>
+                <button type="button" data-theme-set="slate"    class="btn btn-ghost btn-sm justify-start">Slate</button>
+                <button type="button" data-theme-set="midnight" class="btn btn-ghost btn-sm justify-start">Midnight</button>
+                <button type="button" data-theme-set="cozy"     class="btn btn-ghost btn-sm justify-start">Cozy</button>
+            </div>
             <div class="mt-2 border-t border-base-300 pt-3 text-sm text-base-content/60">{{.User.Email}}</div>
             <a href="/logout" class="btn btn-ghost justify-start">Log out</a>
         </div>
@@ -101,6 +131,14 @@
             <a href="/help" class="btn btn-ghost justify-start">Help</a>
             <a href="/login" class="btn btn-ghost justify-start">Log in</a>
             <a href="/register" class="btn btn-primary justify-start">Create account</a>
+            <div class="mt-2 grid grid-cols-2 gap-1 border-t border-base-300 pt-3 text-sm text-base-content/60">
+                <span class="col-span-2 text-xs uppercase tracking-wide">Theme</span>
+                <button type="button" data-theme-set="system"   class="btn btn-ghost btn-sm justify-start">System</button>
+                <button type="button" data-theme-set="rehearse" class="btn btn-ghost btn-sm justify-start">Rehearse</button>
+                <button type="button" data-theme-set="slate"    class="btn btn-ghost btn-sm justify-start">Slate</button>
+                <button type="button" data-theme-set="midnight" class="btn btn-ghost btn-sm justify-start">Midnight</button>
+                <button type="button" data-theme-set="cozy"     class="btn btn-ghost btn-sm justify-start">Cozy</button>
+            </div>
         </div>
         {{end}}
     </div>

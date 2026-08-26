@@ -43,11 +43,50 @@
     </div>
 
     <div class="border-t border-base-300">
-        <div class="mx-auto max-w-6xl px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-base-content/50">
+        <div class="mx-auto max-w-6xl px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-base-content/50">
             <span>© {{year}} Rehearse. All rights reserved.</span>
             <span>AI personas are educational simulations — not professional advice. Built by humans who occasionally text back too slowly.</span>
+        </div>
+        <div class="mx-auto max-w-6xl px-4 pb-6 flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-xs">
+            <span class="mr-2 text-base-content/45">Theme:</span>
+            <button type="button" data-theme-set="system"    data-theme-dot="system"    class="rounded-full px-3 py-1 hover:bg-base-300">System</button>
+            <button type="button" data-theme-set="rehearse"  data-theme-dot="rehearse"  class="rounded-full px-3 py-1 hover:bg-base-300">Rehearse</button>
+            <button type="button" data-theme-set="slate"     data-theme-dot="slate"     class="rounded-full px-3 py-1 hover:bg-base-300">Slate</button>
+            <button type="button" data-theme-set="midnight"  data-theme-dot="midnight"  class="rounded-full px-3 py-1 hover:bg-base-300">Midnight</button>
+            <button type="button" data-theme-set="cozy"      data-theme-dot="cozy"      class="rounded-full px-3 py-1 hover:bg-base-300">Cozy</button>
         </div>
     </div>
 </footer>
 <style>.footer-title { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgb(from var(--color-base-content) r g b / 55%); }</style>
+<script>
+(function () {
+    function resolve(choice) {
+        if (choice === 'system') {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'midnight' : 'rehearse';
+        }
+        return choice;
+    }
+    function apply(choice, persist) {
+        var resolved = resolve(choice);
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.setAttribute('data-theme-choice', choice);
+        if (persist) {
+            try { localStorage.setItem('rehearse_theme', choice); } catch (_) {}
+        }
+        lucide.createIcons({attrs: {'stroke-width': 2}});
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-theme-set]');
+        if (!btn) return;
+        apply(btn.getAttribute('data-theme-set'), true);
+    });
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function () {
+        var choice = document.documentElement.getAttribute('data-theme-choice') || localStorage.getItem('rehearse_theme') || 'system';
+        if (choice === 'system') apply('system', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+})();
+</script>
 {{end}}
