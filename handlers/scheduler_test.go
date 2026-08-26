@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -134,3 +136,20 @@ func TestClaimDueMessagesAtomic(t *testing.T) {
 		t.Errorf("second claim returned %d rows, want 0", len(again))
 	}
 }
+
+// TestSchedulerSourceHasNoAbandonSweeper guards the FIXES.md lifecycle
+// decision at the source level: sessions stay open indefinitely, so the
+// scheduler must not contain any abandoned-session sweeper.
+func TestSchedulerSourceHasNoAbandonSweeper(t *testing.T) {
+	raw, err := os.ReadFile("scheduler.go")
+	if err != nil {
+		t.Fatalf("read scheduler.go: %v", err)
+	}
+	source := string(raw)
+	for _, banned := range []string{"cleanAbandonedSessions", "abandonedSessionMaxAge", `"abandoned"`} {
+		if strings.Contains(source, banned) {
+			t.Errorf("scheduler still references abandoned-session sweeping via %q", banned)
+		}
+	}
+}
+

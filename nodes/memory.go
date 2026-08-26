@@ -54,6 +54,13 @@ func SessionTurnCount(app core.App, sessionId string) (int, error) {
 	return len(records), nil
 }
 
+// ShouldRefreshMemories reports whether background memory indexing should run
+// after the given number of user turns (every MemoryIndexingCadence turns,
+// skipping turn 0). Pure so the cadence contract stays unit-tested.
+func ShouldRefreshMemories(turnCount int) bool {
+	return turnCount > 0 && turnCount%MemoryIndexingCadence == 0
+}
+
 // MaybeRefreshMemoriesAsync triggers background memory indexing every
 // MemoryIndexingCadence user turns without delaying the HTTP response.
 func MaybeRefreshMemoriesAsync(app core.App, engine *llm.PersonaEngine, sessionId string) {
@@ -62,7 +69,7 @@ func MaybeRefreshMemoriesAsync(app core.App, engine *llm.PersonaEngine, sessionI
 		debuglog.Printf("memory: cadence check failed session_id=%s error=%v", sessionId, err)
 		return
 	}
-	if turns == 0 || turns%MemoryIndexingCadence != 0 {
+	if !ShouldRefreshMemories(turns) {
 		return
 	}
 	go func() {
