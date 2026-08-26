@@ -6,6 +6,7 @@ import (
 	"time"
 
 	pf "github.com/lalolv/PocketFlowGo"
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 
 	"texting-dojo/internal/debuglog"
@@ -277,21 +278,38 @@ func NewGeneratePersonaReplyNode(engine *llm.PersonaEngine) pf.Node {
 	)
 }
 
+// SaveMessage inserts a conversation message with an atomically allocated
+// sequence number. The MAX(sequence) lookup and the insert run inside one
+// transaction so concurrent writers can never observe or store duplicate
+// sequences for the same session.
 func SaveMessage(app core.App, sessionID, speaker, kind, content string) (*core.Record, error) {
-	col, err := app.FindCollectionByNameOrId("messages")
-	if err != nil {
-		return nil, err
-	}
+	var record *core.Record
+	err := app.RunInTransaction(func(txApp core.App) error {
+		var lastSeq int64
+		if err := txApp.DB().
+			Select("COALESCE(MAX(sequence), 0)").
+			From("messages").
+			Where(dbx.HashExp{"session": sessionID}).
+			Row(&lastSeq); err != nil {
+			return fmt.Errorf("allocate sequence: %w", err)
+		}
 
-	record := core.NewRecord(col)
-	record.Set("session", sessionID)
-	record.Set("speaker", speaker)
-	record.Set("content", content)
-	record.Set("sequence", NextMessageSequence(app, sessionID))
-	if kind != "" {
-		record.Set("message_kind", kind)
-	}
-	if err := app.Save(record); err != nil {
+		col, err := txApp.FindCollectionByNameOrId("messages")
+		if err != nil {
+			return err
+		}
+
+		record = core.NewRecord(col)
+		record.Set("session", sessionID)
+		record.Set("speaker", speaker)
+		record.Set("content", content)
+		record.Set("sequence", int(lastSeq)+1)
+		if kind != "" {
+			record.Set("message_kind", kind)
+		}
+		return txApp.Save(record)
+	})
+	if err != nil {
 		return nil, err
 	}
 	return record, nil
