@@ -258,6 +258,7 @@ type DemoHostView struct {
 	Title       string
 	Content     string
 	User        *core.Record
+	TrackID     string
 	PersonaName string
 	Scenario    string
 	Goal        string
@@ -327,6 +328,7 @@ func demoHostHandler(app core.App, trackID string) func(e *core.RequestEvent) er
 		view := hosts
 		view.Title = "60-Second Practice Drill"
 		view.Content = "demo_host"
+		view.TrackID = trackID
 		view.User = GetAuthRecord(e, app)
 		return RenderPage(e, "partials/demo_host.html", &view)
 	}

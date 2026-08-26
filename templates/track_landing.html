@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$v := .}}
-<div class="space-y-16 sm:space-y-24">
+<div class="space-y-16 sm:space-y-24" data-track="{{$v.TrackID}}" style="--track: var(--track-{{$v.TrackID}});">
     <!-- Hero -->
     <section class="text-center max-w-3xl mx-auto">
         <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">{{$v.Headline}}</h1>
@@ -33,7 +33,7 @@
         <div class="mt-8 space-y-3">
             {{range $prop := $v.ValueProps}}
             <div class="flex items-start gap-3 rounded-xl bg-base-200 p-4">
-                <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">✓</span>
+                <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[--track]/15 text-[--track]">✓</span>
                 <p class="text-sm text-base-content/80">{{$prop}}</p>
             </div>
             {{end}}
@@ -56,8 +56,9 @@
 
                 <div class="relative rounded-xl border p-4 transition-all duration-500"
                      :class="t > 0.5
-                        ? 'border-transparent shadow-[0_0_28px_-4px] shadow-{{$v.Morph.Accent}}-500/60'
+                        ? 'border-transparent shadow-[0_0_28px_-4px]'
                         : 'border-base-300'"
+                     :style="t > 0.5 ? 'box-shadow: 0 0 28px -4px var(--track);' : ''"
                      style="min-height: 7rem;">
                     <span class="absolute -top-3 left-4 badge badge-sm" :class="t > 0.5 ? 'badge-primary' : 'badge-ghost'" x-text="label"></span>
                     <p class="transition-opacity duration-500 text-sm leading-relaxed" :class="t > 0.5 ? 'opacity-0 absolute' : 'opacity-100'" data-from-text>{{$v.Morph.FromText}}</p>
@@ -69,7 +70,7 @@
                         <span class="font-medium">{{$v.Morph.MeterLabel}}</span>
                         <span class="tabular-nums" x-text="meterLabel"></span>
                     </div>
-                    <progress class="progress progress-{{$v.Morph.Accent}} w-full" x-bind:value="meter" max="100"></progress>
+                    <progress class="progress progress-primary w-full" x-bind:value="meter" max="100"></progress>
                 </div>
             </div>
         </div>

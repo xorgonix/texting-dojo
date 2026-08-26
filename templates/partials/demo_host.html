@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="mx-auto max-w-3xl">
+<div class="mx-auto max-w-3xl" data-track="{{.TrackID}}" style="--track: var(--track-{{.TrackID}});">
     <div class="text-center mb-8">
         <span class="badge badge-primary badge-outline mb-2">60-Second Practice Drill</span>
         <h1 class="text-3xl font-bold">{{.Scenario}}</h1>
@@ -9,7 +9,7 @@
         <!-- Chat panel -->
         <div class="card bg-base-200 shadow-sm">
             <div class="card-body">
-                <div class="rounded-xl bg-base-100 border border-base-300 p-4 text-sm text-base-content/80">
+                <div class="rounded-xl bg-base-100 border border-[--track]/40 p-4 text-sm text-base-content/80">
                     <strong>Objective:</strong> {{.Goal}}
                 </div>
 
@@ -31,7 +31,7 @@
             <div class="card-body items-center text-center py-8">
                 <h3 class="card-title text-sm">{{.MeterLabel}}</h3>
                 <div class="w-full h-4 rounded-full bg-base-300 overflow-hidden border border-base-300">
-                    <div id="demo-meter" class="h-full rounded-full bg-gradient-to-r {{.MeterFrom}} {{.MeterTo}} transition-all duration-700 ease-out" style="width: 18%"></div>
+                    <div id="demo-meter" class="h-full rounded-full bg-[--track] transition-all duration-700 ease-out" style="width: 18%"></div>
                 </div>
                 <p class="text-xs text-base-content/55 mt-2">Rises as your message strategy improves.</p>
             </div>

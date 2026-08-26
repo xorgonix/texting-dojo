@@ -1,11 +1,11 @@
-<div class="relative mt-3 rounded-2xl overflow-hidden border border-base-300 bg-base-200 p-6 text-center animate-[gate-pop_.35s_ease-out]">
+<div class="relative mt-3 rounded-2xl overflow-hidden border border-[--track]/40 bg-[--track]/5 p-6 text-center animate-[gate-pop_.35s_ease-out]" data-track="{{.TrackID}}">
     <style>@keyframes gate-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }</style>
     <div class="filter blur-md select-none opacity-40" aria-hidden="true">
         <p>{{.PersonaName}}'s private analysis and internal thoughts…</p>
     </div>
-    <div class="absolute inset-0 flex flex-col items-center justify-center bg-base-300/90 p-6 backdrop-blur-sm">
-        <h3 class="text-xl font-bold">{{.Headline}}</h3>
+    <div class="absolute inset-0 flex flex-col items-center justify-center bg-base-100/95 p-6 backdrop-blur-sm">
+        <h3 class="text-xl font-bold text-base-content">{{.Headline}}</h3>
         <p class="mt-2 max-w-md text-sm text-base-content/70">{{.Sub}}</p>
-        <a href="{{.CTAURL}}" class="btn btn-primary mt-4">{{.CTALabel}}</a>
+        <a href="{{.CTAURL}}" class="btn mt-4 text-primary-content bg-[--track] border-[--track] hover:brightness-110">{{.CTALabel}}</a>
     </div>
 </div>

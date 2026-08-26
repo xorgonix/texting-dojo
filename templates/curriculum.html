@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="mx-auto max-w-3xl">
+<div class="mx-auto max-w-3xl" data-track="{{.TrackID}}" style="--track: var(--track-{{.TrackID}});">
     <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Breadcrumb">
         <ul><li><a href="{{$cta := .CTAURL}}{{$cta}}">{{.CourseName}}</a></li><li>Curriculum</li></ul>
     </nav>

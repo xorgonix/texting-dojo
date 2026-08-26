@@ -220,6 +220,7 @@ type TrackLandingView struct {
 	Title            string
 	Content          string
 	User             *core.Record
+	TrackID          string
 	Headline         string
 	Subhead          string
 	PainSectionTitle string
@@ -271,6 +272,7 @@ type CurriculumView struct {
 	Title      string
 	Content    string
 	User       *core.Record
+	TrackID    string
 	CourseName string
 	PriceLabel string
 	CTAURL     string
@@ -291,6 +293,7 @@ type StoriesView struct {
 	Title        string
 	Content      string
 	User         *core.Record
+	TrackID      string
 	Heading      string
 	Testimonials []StoryCard
 }

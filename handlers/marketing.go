@@ -359,6 +359,7 @@ func landingHandler(app core.App, trackID string) func(e *core.RequestEvent) err
 		view := def.view
 		view.Title = def.title
 		view.Content = "track_landing"
+		view.TrackID = trackID
 		view.User = GetAuthRecord(e, app)
 		return RenderPage(e, "track_landing.html", &view)
 	}
@@ -901,6 +902,7 @@ func curriculumHandler(app core.App, trackID string) func(e *core.RequestEvent) 
 	return func(e *core.RequestEvent) error {
 		view := CurriculumView{
 			Title: def.title, Content: "curriculum", User: GetAuthRecord(e, app),
+			TrackID: trackID,
 			CourseName: def.courseName, PriceLabel: def.priceLabel, CTAURL: def.ctaURL, Guarantee: def.guarantee,
 		}
 		for _, m := range def.modules {
@@ -1077,6 +1079,7 @@ func storiesHandler(app core.App, trackID string) func(e *core.RequestEvent) err
 		view := base
 		view.Title = titles[trackID]
 		view.Content = "stories"
+		view.TrackID = trackID
 		view.User = GetAuthRecord(e, app)
 		return RenderPage(e, "stories.html", &view)
 	}
