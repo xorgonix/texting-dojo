@@ -833,6 +833,30 @@ func shouldGeneratePersonaOpening(initiator string) bool {
 	return initiator == "persona"
 }
 
+// defaultStartingState is the neutral baseline used when a persona record
+// carries no usable starting_state_json of its own.
+func defaultStartingState() llm.PersonaState {
+	return llm.PersonaState{Engagement: 5, Trust: 5, Comfort: 5, Curiosity: 6, Respect: 6, Resistance: 3, Irritation: 1, Warmth: 5, Playfulness: 5, Pressure: 1, PerceivedNeediness: 1, Momentum: 5}
+}
+
+// initialStateFor resolves a persona's dynamic starting emotional state from
+// its starting_state_json field. Falls back to the neutral baseline when the
+// field is empty, unparseable, or entirely zeroed.
+func initialStateFor(persona *core.Record) llm.PersonaState {
+	if persona == nil {
+		return defaultStartingState()
+	}
+	raw := persona.GetString("starting_state_json")
+	if raw == "" {
+		return defaultStartingState()
+	}
+	state := nodes.ParsePersonaState(raw)
+	if state == (llm.PersonaState{}) {
+		return defaultStartingState()
+	}
+	return state
+}
+
 func createPracticeSession(app core.App, engine *llm.PersonaEngine, userID, scenarioID, personaID, mode string) (*core.Record, error) {
 	if mode != "simulation" && mode != "training" {
 		mode = "simulation"
@@ -850,7 +874,7 @@ func createPracticeSession(app core.App, engine *llm.PersonaEngine, userID, scen
 		return nil, fmt.Errorf("load sessions collection: %w", err)
 	}
 
-	startingState := llm.PersonaState{Engagement: 5, Trust: 5, Comfort: 5, Curiosity: 6, Respect: 6, Resistance: 3, Irritation: 1, Warmth: 5, Playfulness: 5, Pressure: 1, PerceivedNeediness: 1, Momentum: 5}
+	startingState := initialStateFor(persona)
 	var opening string
 	if shouldGeneratePersonaOpening(scenario.GetString("initiator")) {
 		if engine == nil {
