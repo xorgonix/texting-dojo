@@ -22,6 +22,15 @@ const authCookieName = "auth_cookie"
 var templateFuncs = template.FuncMap{
 	"list": func(items ...any) []any { return items },
 	"year": func() int { return time.Now().Year() },
+	"slice": func(s string, from, to int) string {
+		if from < 0 || to > len(s) || from > to {
+			if from >= len(s) {
+				return ""
+			}
+			return s[min(from, len(s)):]
+		}
+		return s[from:to]
+	},
 	"add": func(a, b any) any {
 		switch x := a.(type) {
 		case int:

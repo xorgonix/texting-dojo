@@ -362,11 +362,15 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 		var messages []MessageView
 		var lastSequence int
+		var lastSpeaker string
 		for _, r := range records {
+			speaker := r.GetString("speaker")
 			messages = append(messages, MessageView{
-				Content: r.GetString("content"),
-				Speaker: r.GetString("speaker"),
+				Content:    r.GetString("content"),
+				Speaker:    speaker,
+				ShowHeader: speaker != lastSpeaker,
 			})
+			lastSpeaker = speaker
 			lastSequence = int(r.GetInt("sequence"))
 		}
 
@@ -692,11 +696,18 @@ func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 
 		var html string
 		lastSequence := int(records[len(records)-1].GetInt("sequence"))
+		lastSpeaker := ""
 		for _, r := range records {
+			speaker := r.GetString("speaker")
+			header := ""
+			if speaker != lastSpeaker {
+				header = fmt.Sprintf(`<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>`, persona.GetString("name"))
+			}
 			html += fmt.Sprintf(`<div class="chat chat-start">
-				<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
+				%s
 				<div class="chat-bubble">%s</div>
-			</div>`, persona.GetString("name"), r.GetString("content"))
+			</div>`, header, r.GetString("content"))
+			lastSpeaker = speaker
 		}
 
 		// Out-of-band refresh for the Vibe Inspector: new persona messages may

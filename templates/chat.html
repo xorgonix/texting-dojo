@@ -1,32 +1,40 @@
 {{define "content"}}
-<div class="mx-auto flex h-[calc(100dvh-5rem)] max-w-2xl flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm" x-data="chatSession()" data-session-id="{{.Session.Id}}">
-    <header class="border-b border-base-300 bg-base-100 px-4 py-3">
-        <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-                <p class="text-xs font-medium uppercase tracking-wide text-base-content/55">Practising with {{.Session.PersonaName}}</p>
-                <h1 class="mt-0.5 truncate text-lg font-semibold">{{.Session.ScenarioName}}</h1>
+<div class="mx-auto flex h-[calc(100dvh-5rem)] max-w-md flex-col overflow-hidden rounded-[2.5rem] border-[6px] border-base-300 bg-base-100 shadow-2xl" x-data="chatSession()" data-session-id="{{.Session.Id}}">
+    <header class="border-b border-base-300 bg-base-200 px-4 py-3">
+        <!-- Smartphone status bar -->
+        <div class="flex items-center gap-3">
+            <div class="avatar placeholder">
+                <div class="bg-neutral text-neutral-content rounded-full w-9">
+                    <span class="text-xs font-bold">{{slice .Session.PersonaName 0 1}}</span>
+                </div>
             </div>
-            <div class="flex shrink-0 items-center gap-1">
-                <span class="hidden text-xs text-base-content/55 sm:inline">{{.Session.Mode}}</span>
-                <button type="button" @click="showInspector = !showInspector"
-                        class="btn btn-sm btn-outline gap-2"
-                        :class="showInspector ? 'btn-primary' : ''"
-                        aria-pressed="false"
-                        :aria-expanded="showInspector.toString()">
-                    <i data-lucide="eye" class="size-4"></i>
-                    <span class="hidden sm:inline">Vibe Inspector</span>
-                </button>
-                <a href="/dashboard" class="btn btn-ghost btn-sm" aria-label="Back to practice" title="Back to practice"><i data-lucide="arrow-left" class="size-4"></i></a>
-                <button hx-post="/session/{{.Session.Id}}/generate-debrief"
-                        hx-target="#chat-error"
-                        hx-swap="innerHTML"
-                        hx-indicator="#debrief-spinner"
-                        hx-disabled-elt="this"
-                        class="btn btn-sm btn-primary gap-1">
-                    <span id="debrief-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
-                    Generate debrief
-                </button>
+            <div class="min-w-0 flex-1">
+                <h1 class="truncate text-sm font-bold">{{.Session.PersonaName}}</h1>
+                <p class="truncate text-xs text-base-content/60" x-text="isTyping ? 'typing...' : 'Active now'"></p>
             </div>
+            <button type="button" @click="toggleMute()" class="btn btn-ghost btn-square btn-sm" :aria-label="muted ? 'Unmute sounds' : 'Mute sounds'" aria-label="Toggle sounds">
+                <i data-lucide="volume-x" class="size-4" x-show="muted" x-cloak></i>
+                <i data-lucide="volume-2" class="size-4" x-show="!muted"></i>
+            </button>
+            <button type="button" @click="showInspector = !showInspector"
+                    class="btn btn-sm btn-outline btn-square"
+                    :class="showInspector ? 'btn-primary' : ''"
+                    aria-label="Toggle Vibe Inspector">
+                <i data-lucide="eye" class="size-4"></i>
+            </button>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-3">
+            <p class="min-w-0 truncate text-xs text-base-content/55">{{.Session.ScenarioName}} · {{.Session.Mode}}</p>
+            <a href="/dashboard" class="btn btn-ghost btn-xs shrink-0" aria-label="Back to practice" title="Back to practice"><i data-lucide="arrow-left" class="size-3.5"></i></a>
+            <button hx-post="/session/{{.Session.Id}}/generate-debrief"
+                    hx-target="#chat-error"
+                    hx-swap="innerHTML"
+                    hx-indicator="#debrief-spinner"
+                    hx-disabled-elt="this"
+                    class="btn btn-xs btn-primary shrink-0">
+                <span id="debrief-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+                Debrief
+            </button>
         </div>
         <details class="mt-2 text-sm">
             <summary class="cursor-pointer text-base-content/60">Scenario details</summary>
@@ -49,7 +57,7 @@
         </div>
         {{else}}
         <div class="chat {{if eq $message.Speaker "user"}}chat-end{{else}}chat-start{{end}} mb-3">
-            <div class="chat-header text-xs text-base-content/55 mb-1">{{if eq $message.Speaker "user"}}You{{else if eq $message.Speaker "coach"}}Coach{{else}}{{$.Session.PersonaName}}{{end}}</div>
+            {{if $message.ShowHeader}}<div class="chat-header text-xs text-base-content/55 mb-1">{{if eq $message.Speaker "user"}}You{{else if eq $message.Speaker "coach"}}Coach{{else}}{{$.Session.PersonaName}}{{end}}</div>{{end}}
             <div class="chat-bubble {{if eq $message.Speaker "user"}}chat-bubble-primary{{else if eq $message.Speaker "coach"}}chat-bubble-secondary{{end}}">{{$message.Content}}</div>
         </div>
         {{end}}
@@ -135,13 +143,36 @@ document.body.addEventListener('replyPending', function (event) {
     window.startFastPolling(delay);
 });
 
+// Subtle Web Audio cues for sent/received messages (FIXES.md). A mute toggle
+// persists to localStorage; the context is created lazily on first chime so
+// autoplay policies stay happy.
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playChime(freq, type) {
+    try {
+        if (localStorage.getItem('rehearse_muted') === '1') return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+    } catch (_) {}
+}
+document.body.addEventListener('personaMessageSaved', () => playChime(880, 'triangle'));
+
 function chatSession() {
     return {
         messageInput: '', isTyping: false, coachBusy: false, pendingMessageNode: null, pendingContent: '',
-        showInspector: false,
+        showInspector: false, muted: false,
         sessionId: '',
         init() {
             this.sessionId = this.$root.querySelector('[data-session-id]')?.dataset.sessionId || '';
+            this.muted = localStorage.getItem('rehearse_muted') === '1';
             this.scrollToBottom();
             document.body.addEventListener('htmx:afterRequest', (e) => {
                 const path = e.detail.pathInfo?.requestPath || '';
@@ -154,6 +185,7 @@ function chatSession() {
                         this.scrollToBottom();
                         return;
                     }
+                    playChime(520, 'sine');
                     this.pendingMessageNode = null;
                     this.pendingContent = '';
                     this.messageInput = '';
@@ -176,6 +208,10 @@ function chatSession() {
                 this.pendingContent = '';
                 document.getElementById('chat-error').innerHTML = e.detail.xhr.responseText || "<div class='alert alert-error'>Failed to send your message. Please try again.</div>";
             });
+        },
+        toggleMute() {
+            this.muted = !this.muted;
+            localStorage.setItem('rehearse_muted', this.muted ? '1' : '0');
         },
         handleComposerKeydown(event) {
             if (event.key !== 'Enter' || event.shiftKey) return;

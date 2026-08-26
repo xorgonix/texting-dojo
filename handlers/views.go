@@ -84,6 +84,9 @@ type MessageView struct {
 	Content           string
 	Speaker           string
 	PrivatePerception string
+	// ShowHeader hides redundant avatar/speaker headers when consecutive
+	// messages come from the same speaker (message clustering).
+	ShowHeader bool
 }
 
 type SessionView struct {
