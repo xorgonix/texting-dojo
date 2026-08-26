@@ -382,8 +382,32 @@ func RegisterCollections(app core.App) error {
 	if err := addScheduledPerceptionField(app); err != nil {
 		return err
 	}
+	if err := addScheduledProcessingStatus(app); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+// addScheduledProcessingStatus extends scheduled_messages.status with a
+// "processing" value used to atomically claim due messages before work starts,
+// so overlapping scheduler ticks can never double-send a reply.
+func addScheduledProcessingStatus(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("scheduled_messages")
+	if err != nil {
+		return err
+	}
+	field, ok := col.Fields.GetByName("status").(*core.SelectField)
+	if !ok {
+		return fmt.Errorf("scheduled_messages.status must be a select field")
+	}
+	for _, value := range field.Values {
+		if value == "processing" {
+			return nil
+		}
+	}
+	field.Values = append(field.Values, "processing")
+	return app.Save(col)
 }
 
 // addScheduledPerceptionField gives scheduled_messages a slot to carry the

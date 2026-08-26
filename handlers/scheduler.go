@@ -103,21 +103,41 @@ func (s *Scheduler) cleanAbandonedSessions() {
 	log.Printf("Marked %d inactive session(s) as abandoned", count)
 }
 
+// claimDueMessages atomically flips due pending messages to "processing"
+// inside a single transaction so overlapping ticks (or a second instance)
+// can never claim and send the same reply twice. Only records successfully
+// transitioned within the transaction are returned for processing.
+//
+// NB: the cutoff is passed as time.Time (not an RFC3339 string) because
+// PocketBase stores dates as "2006-01-02 15:04:05.SSSZ"; comparing against
+// a 'T'-separated string would sort lexicographically wrong (' ' < 'T')
+// and match future rows.
+func claimDueMessages(app core.App, now time.Time) []*core.Record {
+	var claimed []*core.Record
+	_ = app.RunInTransaction(func(txApp core.App) error {
+		records, err := txApp.FindRecordsByFilter(
+			"scheduled_messages",
+			"status = 'pending' && scheduled_for <= {:now}",
+			"scheduled_for",
+			10, 0,
+			map[string]any{"now": now.Format("2006-01-02 15:04:05.000Z")},
+		)
+		if err != nil || len(records) == 0 {
+			return err
+		}
+		for _, record := range records {
+			record.Set("status", "processing")
+			if err := txApp.Save(record); err == nil {
+				claimed = append(claimed, record)
+			}
+		}
+		return nil
+	})
+	return claimed
+}
+
 func (s *Scheduler) processDueMessages() {
-	now := time.Now().UTC().Format(time.RFC3339)
-
-	records, err := s.app.FindRecordsByFilter(
-		"scheduled_messages",
-		"status = 'pending' && scheduled_for <= {:now}",
-		"scheduled_for",
-		10, 0,
-		map[string]any{"now": now},
-	)
-	if err != nil || len(records) == 0 {
-		return
-	}
-
-	for _, record := range records {
+	for _, record := range claimDueMessages(s.app, time.Now().UTC()) {
 		s.processScheduledMessage(record)
 	}
 }
