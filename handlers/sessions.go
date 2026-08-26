@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"html/template"
 	"net/http"
 	"strings"
 	"time"
@@ -370,14 +371,34 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 		}
 
 		return RenderPage(e, "chat.html", &ChatPageView{
-			Title:        "Chat",
-			Content:      "chat",
-			User:         user,
-			Session:      sessionView(session, persona, scenario),
-			Messages:     messages,
-			LastSequence: lastSequence,
+			Title:         "Chat",
+			Content:       "chat",
+			User:          user,
+			Session:       sessionView(session, persona, scenario),
+			Messages:      messages,
+			LastSequence:  lastSequence,
+			InspectorHTML: latestInspectorHTML(app, session),
 		})
 	}
+}
+
+// latestInspectorHTML assembles the Vibe Inspector body from the session's
+// current emotional state plus the persona's most recent non-empty private
+// perception.
+func latestInspectorHTML(app core.App, session *core.Record) template.HTML {
+	state := nodes.ParsePersonaState(session.GetString("current_state_json"))
+
+	perception := ""
+	if records, err := app.FindRecordsByFilter(
+		"messages",
+		"session = {:sessionId} && speaker = 'persona' && persona_private_perception_md != ''",
+		"-sequence", 1, 0,
+		map[string]any{"sessionId": session.Id},
+	); err == nil && len(records) > 0 {
+		perception = records[0].GetString("persona_private_perception_md")
+	}
+
+	return buildInspectorHTML(state, perception)
 }
 
 // messageRateLimiter caps practice turns at 30 per hour per user to protect
@@ -676,6 +697,12 @@ func pollMessagesHandler(app core.App) func(e *core.RequestEvent) error {
 				<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
 				<div class="chat-bubble">%s</div>
 			</div>`, persona.GetString("name"), r.GetString("content"))
+		}
+
+		// Out-of-band refresh for the Vibe Inspector: new persona messages may
+		// carry fresher perception, and state advanced with the last turn.
+		if inspector := latestInspectorHTML(app, session); len(inspector) > 0 {
+			html += fmt.Sprintf(`<div id="vibe-inspector-body" hx-swap-oob="innerHTML">%s</div>`, string(inspector))
 		}
 
 		e.Response.Header().Set("HX-Trigger", fmt.Sprintf(`{"personaMessageSaved":{"sequence":%d}}`, lastSequence))

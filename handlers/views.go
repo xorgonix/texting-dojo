@@ -1,6 +1,10 @@
 package handlers
 
-import "github.com/pocketbase/pocketbase/core"
+import (
+	"html/template"
+
+	"github.com/pocketbase/pocketbase/core"
+)
 
 type AuthPageView struct {
 	Title        string
@@ -180,6 +184,9 @@ type ChatPageView struct {
 	Session      SessionView
 	Messages     []MessageView
 	LastSequence int
+	// InspectorHTML carries the pre-rendered Vibe Inspector body (perception +
+	// 12 registers); safe to output unescaped because handlers build it.
+	InspectorHTML template.HTML
 }
 
 type DebriefPageView struct {
