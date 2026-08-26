@@ -379,8 +379,26 @@ func RegisterCollections(app core.App) error {
 	if err := addShareTokenField(app); err != nil {
 		return err
 	}
+	if err := addScheduledPerceptionField(app); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+// addScheduledPerceptionField gives scheduled_messages a slot to carry the
+// persona's private perception while a pre-generated reply waits for its
+// delivery time; DeliverScheduledReply copies it onto the message row.
+func addScheduledPerceptionField(app core.App) error {
+	col, err := app.FindCollectionByNameOrId("scheduled_messages")
+	if err != nil {
+		return err
+	}
+	if col.Fields.GetByName("persona_private_perception_md") != nil {
+		return nil
+	}
+	col.Fields.Add(&core.EditorField{Name: "persona_private_perception_md"})
+	return app.Save(col)
 }
 
 // addShareTokenField gives sessions an optional public share token so users

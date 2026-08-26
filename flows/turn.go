@@ -22,9 +22,10 @@ type TurnResult struct {
 	DelaySeconds           int
 	Perception             string
 	UserMessageRecordID    string
+	UserMessageSequence    int
 	PersonaMessageRecordID string
 	PersonaMessageSequence int
-	ScheduledMessageID     string
+	ScheduledReplyID       string
 	PreviousPersonaState   llm.PersonaState
 	PersonaState           llm.PersonaState
 	WarmthDelta            float64
@@ -71,7 +72,7 @@ func buildTextingFlow(app core.App, engine *llm.PersonaEngine) *pf.Flow {
 	start := nodes.NewLoadSessionContextNode(app)
 	current := start.Then(nodes.NewSaveUserMessageNode(app))
 	current = current.Then(nodes.NewProcessTurnNode(engine))
-	current = current.Then(nodes.NewSavePersonaReplyNode(app))
+	current = current.Then(nodes.NewSchedulePersonaReplyNode(app))
 	return pf.NewFlow(start)
 }
 
@@ -98,7 +99,6 @@ func turnResultFromShared(shared pf.Shared) *TurnResult {
 		}
 	}
 	if processResult, ok := shared["process_turn_result"].(*llm.PersonaResponse); ok && processResult != nil {
-		result.PersonaReply = processResult.Reply
 		result.DelaySeconds = processResult.DelaySeconds
 		result.Perception = processResult.Perception
 		result.PersonaState = processResult.NewState
@@ -109,20 +109,18 @@ func turnResultFromShared(shared pf.Shared) *TurnResult {
 	}
 	if userRecord, ok := shared["user_message_record"].(*core.Record); ok && userRecord != nil {
 		result.UserMessageRecordID = userRecord.Id
+		result.UserMessageSequence = int(userRecord.GetInt("sequence"))
 	}
 	if personaRecord, ok := shared["persona_message_record"].(*core.Record); ok && personaRecord != nil {
 		result.PersonaMessageRecordID = personaRecord.Id
 		result.PersonaMessageSequence = int(personaRecord.GetInt("sequence"))
 	}
-	if scheduledRecord, ok := shared["scheduled_message"].(*core.Record); ok && scheduledRecord != nil {
-		result.ScheduledMessageID = scheduledRecord.Id
+	if scheduledRecord, ok := shared["scheduled_message_record"].(*core.Record); ok && scheduledRecord != nil {
+		result.ScheduledReplyID = scheduledRecord.Id
 	}
 	if result.PersonaReply == "" {
-		if reply, ok := shared["persona_reply"].(string); ok {
-			result.PersonaReply = reply
-		}
-	}
-	if result.PersonaReply == "" {
+		// Delayed-delivery turns have no saved message yet; only the legacy
+		// regeneration flow leaves a persisted reply behind.
 		if msg, ok := shared["persona_message_record"].(*core.Record); ok && msg != nil {
 			result.PersonaReply = msg.GetString("content")
 		}

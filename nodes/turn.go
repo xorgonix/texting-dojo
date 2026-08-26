@@ -294,6 +294,60 @@ func NewSavePersonaReplyNode(app core.App) pf.Node {
 	)
 }
 
+// NewSchedulePersonaReplyNode finishes a turn by queuing the pre-generated
+// reply for delayed delivery instead of saving it as a message. The session's
+// emotional state advances immediately (the delta was computed this turn);
+// only the visible message waits for its scheduled_for time.
+func NewSchedulePersonaReplyNode(app core.App) pf.Node {
+	return pf.NewFuncNodeFull(
+		func(shared pf.Shared) (any, error) {
+			state, err := getTurnState(shared)
+			if err != nil {
+				return nil, err
+			}
+			result, ok := shared["process_turn_result"].(*llm.PersonaResponse)
+			if !ok || result == nil {
+				return nil, fmt.Errorf("missing process_turn_result")
+			}
+			return struct {
+				State  TurnState
+				Result *llm.PersonaResponse
+			}{State: state, Result: result}, nil
+		},
+		func(prepRes any) (any, error) {
+			input := prepRes.(struct {
+				State  TurnState
+				Result *llm.PersonaResponse
+			})
+
+			session, err := app.FindRecordById("sessions", input.State.SessionID)
+			if err != nil {
+				return nil, err
+			}
+			session.Set("current_state_json", StateToJSON(input.Result.NewState))
+			if err := app.Save(session); err != nil {
+				return nil, err
+			}
+
+			personaID := ""
+			if input.State.Context.Persona != nil {
+				personaID = input.State.Context.Persona.Id
+			}
+			record, err := ScheduleDelayedReply(app, input.State.SessionID, personaID, input.Result.Reply, input.Result.Perception, input.Result.DelaySeconds)
+			if err != nil {
+				return nil, err
+			}
+			return record, nil
+		},
+		func(shared pf.Shared, prepRes, execRes any) (string, error) {
+			if record, ok := execRes.(*core.Record); ok {
+				shared["scheduled_message_record"] = record
+			}
+			return pf.DefaultAction, nil
+		},
+	)
+}
+
 func NewMarkScheduledMessageSentNode(app core.App) pf.Node {
 	return pf.NewFuncNodeFull(
 		func(shared pf.Shared) (any, error) {

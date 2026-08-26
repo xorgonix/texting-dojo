@@ -123,6 +123,14 @@ func (s *Scheduler) processDueMessages() {
 }
 
 func (s *Scheduler) processScheduledMessage(record *core.Record) {
+	// Pre-generated replies are delivered verbatim; legacy follow-up types
+	// still regenerate through the LLM flow.
+	if record.GetString("message_type") == "delayed_reply" {
+		if _, err := nodes.DeliverScheduledReply(s.app, record); err != nil {
+			s.markFailed(record, err.Error())
+		}
+		return
+	}
 	if _, err := flows.DelayedFollowUp(s.app, s.engine, record.Id); err != nil {
 		s.markFailed(record, err.Error())
 	}
@@ -136,9 +144,4 @@ func (s *Scheduler) markFailed(record *core.Record, reason string) {
 func (s *Scheduler) markExpired(record *core.Record, reason string) {
 	record.Set("status", "expired")
 	s.app.Save(record)
-}
-
-func ScheduleFollowUp(app core.App, sessionId, personaId, messageType, content string, delayMinutes int) error {
-	_, err := nodes.ScheduleFollowUp(app, sessionId, personaId, messageType, content, delayMinutes)
-	return err
 }

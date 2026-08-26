@@ -435,44 +435,34 @@ func sendMessageHandler(app core.App, engine *llm.PersonaEngine) func(e *core.Re
 			return e.HTML(http.StatusConflict, "<div class='alert alert-warning'>That message is already saved and is still waiting for a reply. It was not sent twice.</div>")
 		}
 
-		persona, _, err := loadPracticeRecords(app, session)
-		if err != nil {
+		if _, _, err := loadPracticeRecords(app, session); err != nil {
 			return e.HTML(http.StatusNotFound, "<div class='alert alert-error'>Session context not found</div>")
 		}
 
 		result, err := flows.TextingTurn(app, engine, sessionId, user.Id, content)
 		if err != nil {
-			app.Logger().Error("Failed to generate persona reply", "error", err, "sessionId", sessionId, "userId", user.Id)
+			app.Logger().Error("Failed to process turn", "error", err, "sessionId", sessionId, "userId", user.Id)
 			if result != nil && result.UserMessageRecordID != "" {
-				return e.HTML(http.StatusOK, `<div id="chat-error" hx-swap-oob="innerHTML"><div class="alert alert-error">Your message was sent, but the persona reply failed. Please try again.</div></div>`)
+				return e.HTML(http.StatusOK, `<div id="chat-error" hx-swap-oob="innerHTML"><div class="alert alert-error">Your message was sent, but the persona reply could not be generated. Please try again.</div></div>`)
 			}
 			e.Response.Header().Set("HX-Retarget", "#chat-error")
-			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to generate a reply. Please try again.</div>")
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Failed to send your message. Please try again.</div>")
 		}
 
-		personaName := result.PersonaName
-		if personaName == "" {
-			personaName = persona.GetString("name")
+		// Non-blocking send per FIXES.md: the reply is queued in
+		// scheduled_messages with a persona-driven delay; the client learns
+		// about it via the replyPending trigger (arms fast polling) and the
+		// normal poll loop renders it once delivered.
+		delaySeconds := result.DelaySeconds
+		if delaySeconds < 0 {
+			delaySeconds = 0
 		}
-
-		bubbles := fmt.Sprintf(`<div class="chat chat-start">
-			<div class="chat-header text-sm text-base-content/60 mb-1">%s</div>
-			<div class="chat-bubble">%s</div>
-		</div>
-		<div id="chat-error" hx-swap-oob="innerHTML"></div>`, html.EscapeString(personaName), html.EscapeString(result.PersonaReply))
-
-		if session.GetString("mode") == "training" {
-			if feedback := trainingCoachFeedback(result); feedback != "" {
-				if _, err := nodes.SaveMessage(app, session.Id, "coach", "coach_note", feedback); err != nil {
-					app.Logger().Error("Failed to save automatic coach note", "error", err, "sessionId", sessionId)
-				}
-				bubbles += renderCoachBubble(feedback, "")
-			}
+		if result.ScheduledReplyID == "" {
+			e.Response.Header().Set("HX-Retarget", "#chat-error")
+			return e.HTML(http.StatusInternalServerError, "<div class='alert alert-error'>Your message was sent, but scheduling the reply failed. Please refresh.</div>")
 		}
-		if result.PersonaMessageSequence > 0 {
-			e.Response.Header().Set("HX-Trigger", fmt.Sprintf(`{"personaMessageSaved":{"sequence":%d}}`, result.PersonaMessageSequence))
-		}
-		return e.HTML(http.StatusOK, bubbles)
+		e.Response.Header().Set("HX-Trigger", fmt.Sprintf(`{"replyPending":{"delaySeconds":%d}}`, delaySeconds))
+		return e.HTML(http.StatusOK, `<div id="chat-error" hx-swap-oob="innerHTML"></div>`)
 	}
 }
 
