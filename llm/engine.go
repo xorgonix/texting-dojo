@@ -1,7 +1,6 @@
 package llm
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -14,6 +13,9 @@ func NewPersonaEngine(client *Client) *PersonaEngine {
 	return &PersonaEngine{Client: client}
 }
 
+// ProcessUserMessage handles one full turn with a SINGLE LLM call: the model
+// returns its state delta, private perception, texted reply, and a realistic
+// delay in one unified JSON payload (see BuildProcessTurnPrompt).
 func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, error) {
 	systemPrompt := BuildPersonaSystemPrompt(
 		ctx.Persona,
@@ -24,49 +26,55 @@ func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, e
 		ctx.Medium,
 	)
 
-	analysisPrompt := BuildAnalysisPrompt(ctx.History, ctx.UserMessage, ctx.State)
+	processPrompt := BuildProcessTurnPrompt(ctx.History, ctx.UserMessage, ctx.State)
 
-	analysisMessages := []ChatMessage{
+	messages := []ChatMessage{
 		{Role: "system", Content: systemPrompt},
-		{Role: "user", Content: analysisPrompt},
+		{Role: "user", Content: processPrompt},
 	}
 
-	analysisResult, err := e.Client.ChatCompletionJSON(analysisMessages, 0.3)
+	result, err := e.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, ProcessTurnMaxTokens)
 	if err != nil {
-		return nil, fmt.Errorf("analysis failed: %w", err)
+		return nil, fmt.Errorf("process turn failed: %w", err)
 	}
 
-	newState, _ := parseStateDelta(ctx.State, analysisResult["state_delta"])
-	score, _ := parseScore(analysisResult["score"])
-	perception, _ := analysisResult["perception"].(string)
-	privateNotes, _ := analysisResult["private_notes"].(string)
+	return ParseProcessTurnResult(result, ctx.State)
+}
 
-	replyPrompt := BuildPersonaReplyPrompt(ctx.Persona, *newState, ctx.History, ctx.UserMessage)
-
-	replyMessages := []ChatMessage{
-		{Role: "system", Content: systemPrompt},
-		{Role: "user", Content: replyPrompt},
-	}
-
-	replyResult, err := e.Client.ChatCompletionJSON(replyMessages, 0.7)
+// ParseProcessTurnResult converts the unified turn JSON payload into a
+// PersonaResponse. The reply is required; every other field degrades
+// gracefully (missing deltas keep the current state clamped, missing or
+// negative delays become 0). Fractional seconds are truncated.
+func ParseProcessTurnResult(result map[string]any, current PersonaState) (*PersonaResponse, error) {
+	reply, err := ReplyFromResult(result)
 	if err != nil {
-		return nil, fmt.Errorf("reply generation failed: %w", err)
+		return nil, err
 	}
 
-	reply, err := ReplyFromResult(replyResult)
-	if err != nil {
-		return nil, fmt.Errorf("reply generation failed: %w", err)
-	}
-	scheduledDelay, _ := replyResult["scheduled_delay_minutes"].(float64)
+	newState, _ := parseStateDelta(current, result["state_delta"])
 
-	return &PersonaResponse{
-		Reply:          reply,
-		NewState:       *newState,
-		Perception:     perception,
-		Score:          *score,
-		PrivateNotes:   privateNotes,
-		ScheduledDelay: int(scheduledDelay),
-	}, nil
+	response := &PersonaResponse{
+		Reply:    reply,
+		NewState: *newState,
+	}
+	if v, ok := result["perception"].(string); ok {
+		response.Perception = strings.TrimSpace(v)
+	}
+	if v, ok := result["private_note"].(string); ok {
+		response.PrivateNote = strings.TrimSpace(v)
+	}
+	if v, ok := result["delay_seconds"].(float64); ok {
+		delay := int(v)
+		if delay < 0 {
+			delay = 0
+		}
+		const maxDelaySeconds = 6 * 60 * 60
+		if delay > maxDelaySeconds {
+			delay = maxDelaySeconds
+		}
+		response.DelaySeconds = delay
+	}
+	return response, nil
 }
 
 func (e *PersonaEngine) GenerateOpening(config PersonaConfig, scenarioDesc, startingCtx string) (string, error) {
@@ -150,18 +158,6 @@ func parseStateDelta(current PersonaState, delta any) (*PersonaState, error) {
 	}
 
 	return &state, nil
-}
-
-func parseScore(score any) (*MessageScore, error) {
-	var result MessageScore
-
-	scoreBytes, err := json.Marshal(score)
-	if err != nil {
-		return &result, nil
-	}
-
-	err = json.Unmarshal(scoreBytes, &result)
-	return &result, err
 }
 
 func clamp(val, min, max float64) float64 {

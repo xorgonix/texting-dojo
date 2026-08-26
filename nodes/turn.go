@@ -155,20 +155,22 @@ func NewSaveUserMessageNode(app core.App) pf.Node {
 	)
 }
 
-func NewAnalyzeUserMessageNode(engine *llm.PersonaEngine) pf.Node {
+// NewProcessTurnNode performs the entire turn in ONE LLM call: state delta,
+// private perception, persona reply, and realistic delay_seconds (see
+// llm.BuildProcessTurnPrompt). It replaces the former two-call
+// AnalyzeUserMessage + GeneratePersonaReply pair.
+func NewProcessTurnNode(engine *llm.PersonaEngine) pf.Node {
 	return pf.NewFuncNodeFull(
 		func(shared pf.Shared) (any, error) {
 			state, err := getTurnState(shared)
 			if err != nil {
 				return nil, err
 			}
-			if state.Content == "" {
-				return nil, fmt.Errorf("missing content")
-			}
 			return state, nil
 		},
 		func(prepRes any) (any, error) {
 			state := prepRes.(TurnState)
+
 			systemPrompt := llm.BuildPersonaSystemPrompt(
 				state.Context.PersonaConfig,
 				state.Context.ScenarioName,
@@ -177,102 +179,22 @@ func NewAnalyzeUserMessageNode(engine *llm.PersonaEngine) pf.Node {
 				state.Context.StartingCtx,
 				state.Context.Medium,
 			)
-			analysisPrompt := llm.BuildAnalysisPrompt(state.Context.History, state.Content, state.Context.CurrentState)
+			processPrompt := llm.BuildProcessTurnPrompt(state.Context.History, state.Content, state.Context.CurrentState)
 
 			messages := []llm.ChatMessage{
 				{Role: "system", Content: systemPrompt},
-				{Role: "user", Content: analysisPrompt},
+				{Role: "user", Content: processPrompt},
 			}
 
-			result, err := engine.Client.ChatCompletionJSON(messages, 0.3)
+			result, err := engine.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, llm.ProcessTurnMaxTokens)
 			if err != nil {
-				return nil, fmt.Errorf("analysis failed: %w", err)
+				return nil, fmt.Errorf("process turn failed: %w", err)
 			}
 
-			newState := ParseStateDelta(state.Context.CurrentState, result["state_delta"])
-			score, _ := ParseScore(result["score"])
-			perception, _ := result["perception"].(string)
-			privateNotes, _ := result["private_notes"].(string)
-
-			return AnalysisResult{
-				NewState:     *newState,
-				Score:        *score,
-				Perception:   perception,
-				PrivateNotes: privateNotes,
-			}, nil
+			return llm.ParseProcessTurnResult(result, state.Context.CurrentState)
 		},
 		func(shared pf.Shared, prepRes, execRes any) (string, error) {
-			shared["analysis_result"] = execRes.(AnalysisResult)
-			return pf.DefaultAction, nil
-		},
-	)
-}
-
-func NewGeneratePersonaReplyNode(engine *llm.PersonaEngine) pf.Node {
-	return pf.NewFuncNodeFull(
-		func(shared pf.Shared) (any, error) {
-			state, err := getTurnState(shared)
-			if err != nil {
-				return nil, err
-			}
-			analysis, ok := shared["analysis_result"].(AnalysisResult)
-			if !ok {
-				return nil, fmt.Errorf("missing analysis_result")
-			}
-			return struct {
-				State    TurnState
-				Analysis AnalysisResult
-			}{State: state, Analysis: analysis}, nil
-		},
-		func(prepRes any) (any, error) {
-			input := prepRes.(struct {
-				State    TurnState
-				Analysis AnalysisResult
-			})
-
-			replyPrompt := llm.BuildPersonaReplyPrompt(
-				input.State.Context.PersonaConfig,
-				input.Analysis.NewState,
-				input.State.Context.History,
-				input.State.Content,
-			)
-
-			messages := []llm.ChatMessage{
-				{Role: "system", Content: llm.BuildPersonaSystemPrompt(
-					input.State.Context.PersonaConfig,
-					input.State.Context.ScenarioName,
-					input.State.Context.ScenarioDesc,
-					input.State.Context.Objective,
-					input.State.Context.StartingCtx,
-					input.State.Context.Medium,
-				)},
-				{Role: "user", Content: replyPrompt},
-			}
-
-			result, err := engine.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, llm.PersonaReplyMaxTokens)
-			if err != nil {
-				return nil, fmt.Errorf("reply generation failed: %w", err)
-			}
-
-			reply, err := llm.ReplyFromResult(result)
-			if err != nil {
-				return nil, fmt.Errorf("reply generation failed: %w", err)
-			}
-			scheduledDelay, _ := result["scheduled_delay_minutes"].(float64)
-
-			return struct {
-				Reply          string
-				ScheduledDelay int
-			}{
-				Reply:          reply,
-				ScheduledDelay: int(scheduledDelay),
-			}, nil
-		},
-		func(shared pf.Shared, prepRes, execRes any) (string, error) {
-			shared["persona_reply_result"] = execRes.(struct {
-				Reply          string
-				ScheduledDelay int
-			})
+			shared["process_turn_result"] = execRes.(*llm.PersonaResponse)
 			return pf.DefaultAction, nil
 		},
 	)
@@ -315,6 +237,9 @@ func SaveMessage(app core.App, sessionID, speaker, kind, content string) (*core.
 	return record, nil
 }
 
+// NewSavePersonaReplyNode persists the persona reply from the unified turn
+// result, records the persona's private perception on the message row, and
+// advances the session's emotional state.
 func NewSavePersonaReplyNode(app core.App) pf.Node {
 	return pf.NewFuncNodeFull(
 		func(shared pf.Shared) (any, error) {
@@ -322,113 +247,47 @@ func NewSavePersonaReplyNode(app core.App) pf.Node {
 			if err != nil {
 				return nil, err
 			}
-			replyResult, ok := shared["persona_reply_result"].(struct {
-				Reply          string
-				ScheduledDelay int
-			})
-			if !ok {
-				return nil, fmt.Errorf("missing persona_reply_result")
-			}
-			analysis, ok := shared["analysis_result"].(AnalysisResult)
-			if !ok {
-				return nil, fmt.Errorf("missing analysis_result")
+			result, ok := shared["process_turn_result"].(*llm.PersonaResponse)
+			if !ok || result == nil {
+				return nil, fmt.Errorf("missing process_turn_result")
 			}
 			return struct {
-				State          TurnState
-				Analysis       AnalysisResult
-				Reply          string
-				ScheduledDelay int
-			}{
-				State:          state,
-				Analysis:       analysis,
-				Reply:          replyResult.Reply,
-				ScheduledDelay: replyResult.ScheduledDelay,
-			}, nil
+				State   TurnState
+				Result  *llm.PersonaResponse
+			}{State: state, Result: result}, nil
 		},
 		func(prepRes any) (any, error) {
 			input := prepRes.(struct {
-				State          TurnState
-				Analysis       AnalysisResult
-				Reply          string
-				ScheduledDelay int
+				State   TurnState
+				Result  *llm.PersonaResponse
 			})
 
-			record, err := SaveMessage(app, input.State.SessionID, "persona", input.State.PersonaMessageKind, input.Reply)
+			record, err := SaveMessage(app, input.State.SessionID, "persona", input.State.PersonaMessageKind, input.Result.Reply)
 			if err != nil {
 				return nil, err
+			}
+
+			if input.Result.Perception != "" {
+				record.Set("persona_private_perception_md", input.Result.Perception)
+				if err := app.Save(record); err != nil {
+					debuglog.Printf("turn: failed to persist persona perception session_id=%s error=%v", input.State.SessionID, err)
+				}
 			}
 
 			session, err := app.FindRecordById("sessions", input.State.SessionID)
 			if err != nil {
 				return nil, err
 			}
-			session.Set("current_state_json", StateToJSON(input.Analysis.NewState))
+			session.Set("current_state_json", StateToJSON(input.Result.NewState))
 			if err := app.Save(session); err != nil {
 				return nil, err
 			}
 
-			return struct {
-				Message        *core.Record
-				ScheduledDelay int
-			}{
-				Message:        record,
-				ScheduledDelay: input.ScheduledDelay,
-			}, nil
-		},
-		func(shared pf.Shared, prepRes, execRes any) (string, error) {
-			result := execRes.(struct {
-				Message        *core.Record
-				ScheduledDelay int
-			})
-			shared["persona_message_record"] = result.Message
-			shared["scheduled_delay_minutes"] = result.ScheduledDelay
-			return pf.DefaultAction, nil
-		},
-	)
-}
-
-func NewScheduleFollowUpNode(app core.App) pf.Node {
-	return pf.NewFuncNodeFull(
-		func(shared pf.Shared) (any, error) {
-			state, err := getTurnState(shared)
-			if err != nil {
-				return nil, err
-			}
-			delay, _ := shared["scheduled_delay_minutes"].(int)
-			replyResult, ok := shared["persona_reply_result"].(struct {
-				Reply          string
-				ScheduledDelay int
-			})
-			if !ok {
-				return nil, fmt.Errorf("missing persona_reply_result")
-			}
-			if delay <= 0 || !state.AllowFollowUp {
-				return nil, nil
-			}
-			return struct {
-				State TurnState
-				Delay int
-				Reply string
-			}{State: state, Delay: delay, Reply: replyResult.Reply}, nil
-		},
-		func(prepRes any) (any, error) {
-			if prepRes == nil {
-				return nil, nil
-			}
-			input := prepRes.(struct {
-				State TurnState
-				Delay int
-				Reply string
-			})
-			record, err := ScheduleFollowUp(app, input.State.SessionID, input.State.Context.Persona.Id, "follow_up", input.Reply, input.Delay)
-			if err != nil {
-				return nil, err
-			}
 			return record, nil
 		},
 		func(shared pf.Shared, prepRes, execRes any) (string, error) {
 			if record, ok := execRes.(*core.Record); ok {
-				shared["scheduled_message"] = record
+				shared["persona_message_record"] = record
 			}
 			return pf.DefaultAction, nil
 		},

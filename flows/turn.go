@@ -19,7 +19,8 @@ type TurnResult struct {
 	PersonaReply           string
 	UserMessageKind        string
 	PersonaMessageKind     string
-	ScheduledDelay         int
+	DelaySeconds           int
+	Perception             string
 	UserMessageRecordID    string
 	PersonaMessageRecordID string
 	PersonaMessageSequence int
@@ -69,17 +70,14 @@ func DelayedFollowUp(app core.App, engine *llm.PersonaEngine, scheduledMessageId
 func buildTextingFlow(app core.App, engine *llm.PersonaEngine) *pf.Flow {
 	start := nodes.NewLoadSessionContextNode(app)
 	current := start.Then(nodes.NewSaveUserMessageNode(app))
-	current = current.Then(nodes.NewAnalyzeUserMessageNode(engine))
-	current = current.Then(nodes.NewGeneratePersonaReplyNode(engine))
+	current = current.Then(nodes.NewProcessTurnNode(engine))
 	current = current.Then(nodes.NewSavePersonaReplyNode(app))
-	current = current.Then(nodes.NewScheduleFollowUpNode(app))
 	return pf.NewFlow(start)
 }
 
 func buildDelayedFlow(app core.App, engine *llm.PersonaEngine) *pf.Flow {
 	start := nodes.NewLoadScheduledMessageContextNode(app)
-	current := start.Then(nodes.NewAnalyzeUserMessageNode(engine))
-	current = current.Then(nodes.NewGeneratePersonaReplyNode(engine))
+	current := start.Then(nodes.NewProcessTurnNode(engine))
 	current = current.Then(nodes.NewSavePersonaReplyNode(app))
 	current = current.Then(nodes.NewMarkScheduledMessageSentNode(app))
 	return pf.NewFlow(start)
@@ -99,11 +97,14 @@ func turnResultFromShared(shared pf.Shared) *TurnResult {
 			result.PersonaName = state.Context.Persona.GetString("name")
 		}
 	}
-	if analysis, ok := shared["analysis_result"].(nodes.AnalysisResult); ok {
-		result.PersonaState = analysis.NewState
+	if processResult, ok := shared["process_turn_result"].(*llm.PersonaResponse); ok && processResult != nil {
+		result.PersonaReply = processResult.Reply
+		result.DelaySeconds = processResult.DelaySeconds
+		result.Perception = processResult.Perception
+		result.PersonaState = processResult.NewState
 		if state, ok := shared["turn_state"].(nodes.TurnState); ok {
 			result.PreviousPersonaState = state.Context.CurrentState
-			result.WarmthDelta = analysis.NewState.Warmth - state.Context.CurrentState.Warmth
+			result.WarmthDelta = processResult.NewState.Warmth - state.Context.CurrentState.Warmth
 		}
 	}
 	if userRecord, ok := shared["user_message_record"].(*core.Record); ok && userRecord != nil {
@@ -115,16 +116,6 @@ func turnResultFromShared(shared pf.Shared) *TurnResult {
 	}
 	if scheduledRecord, ok := shared["scheduled_message"].(*core.Record); ok && scheduledRecord != nil {
 		result.ScheduledMessageID = scheduledRecord.Id
-	}
-	if delay, ok := shared["scheduled_delay_minutes"].(int); ok {
-		result.ScheduledDelay = delay
-	}
-	if replyResult, ok := shared["persona_reply_result"].(struct {
-		Reply          string
-		ScheduledDelay int
-	}); ok {
-		result.PersonaReply = replyResult.Reply
-		result.ScheduledDelay = replyResult.ScheduledDelay
 	}
 	if result.PersonaReply == "" {
 		if reply, ok := shared["persona_reply"].(string); ok {

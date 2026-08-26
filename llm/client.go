@@ -160,6 +160,12 @@ func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64)
 	return c.ChatCompletionJSONWithMaxTokens(messages, temperature, 2048)
 }
 
+// ProcessTurnMaxTokens caps the unified analyze+reply generation. It must be
+// generous enough for reasoning models to finish chain-of-thought AND emit
+// the full JSON payload; the legacy two-call flow fit in 300, the merged
+// single call does not.
+const ProcessTurnMaxTokens = 2048
+
 func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, error) {
 	resp, err := c.ChatCompletion(messages, temperature, maxTokens)
 	if err != nil {
@@ -170,7 +176,26 @@ func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, tempera
 		return nil, fmt.Errorf("no choices in response")
 	}
 
-	return parseJSONObject(resp.Choices[0].Message.Content)
+	choice := resp.Choices[0]
+	if parsed, err := parseJSONObject(choice.Message.Content); err == nil {
+		return parsed, nil
+	}
+	// Reasoning models occasionally emit the final JSON only inside their
+	// reasoning stream (or truncate content under pressure); try there before
+	// giving up so a usable payload is not discarded.
+	if choice.Message.ReasoningContent != "" {
+		if parsed, err := parseJSONObject(choice.Message.ReasoningContent); err == nil {
+			debuglog.Printf("llm: json recovered from reasoning_content field")
+			return parsed, nil
+		}
+	}
+	if choice.Message.Reasoning != "" {
+		if parsed, err := parseJSONObject(choice.Message.Reasoning); err == nil {
+			debuglog.Printf("llm: json recovered from reasoning field")
+			return parsed, nil
+		}
+	}
+	return parseJSONObject(choice.Message.Content)
 }
 
 // parseJSONObject accepts JSON returned either directly or inside one outer

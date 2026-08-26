@@ -15,28 +15,15 @@ type PersonaState struct {
 	Momentum           float64 `json:"momentum"`
 }
 
-type MessageScore struct {
-	Clarity            float64 `json:"clarity"`
-	Warmth             float64 `json:"warmth"`
-	Specificity        float64 `json:"specificity"`
-	Confidence         float64 `json:"confidence"`
-	Pressure           float64 `json:"pressure"`
-	Respect            float64 `json:"respect"`
-	Brevity            float64 `json:"brevity"`
-	QuestionQuality    float64 `json:"question_quality"`
-	ToneMatch          float64 `json:"tone_match"`
-	MediumFit          float64 `json:"medium_fit"`
-	Playfulness        float64 `json:"playfulness"`
-	EmotionalIntensity float64 `json:"emotional_intensity"`
-}
-
+// PersonaResponse is the unified result of processing one user turn: the
+// persona's texted reply plus its private internal analysis, produced by a
+// single LLM call (see BuildProcessTurnPrompt).
 type PersonaResponse struct {
-	Reply          string       `json:"reply"`
-	NewState       PersonaState `json:"new_state"`
-	Perception     string       `json:"perception"`
-	Score          MessageScore `json:"score"`
-	PrivateNotes   string       `json:"private_notes"`
-	ScheduledDelay int          `json:"scheduled_delay_minutes"`
+	Reply       string       `json:"reply"`
+	NewState    PersonaState `json:"new_state"`
+	Perception  string       `json:"perception"`
+	PrivateNote string       `json:"private_note"`
+	DelaySeconds int         `json:"delay_seconds"`
 }
 
 type PersonaMemory struct {

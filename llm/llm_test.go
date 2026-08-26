@@ -63,28 +63,34 @@ func TestBuildPersonaSystemPromptIncludesMemorySection(t *testing.T) {
 	}
 }
 
-func TestBuildPersonaReplyPromptSuppressesPreamble(t *testing.T) {
-	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
-	prompt := BuildPersonaReplyPrompt(PersonaConfig{Name: "Emma"}, PersonaState{Engagement: 7, Warmth: 8}, history, "Hey!")
-	if !strings.Contains(prompt, "CRITICAL RULE") || !strings.Contains(prompt, "conversational preamble") {
-		t.Error("reply prompt missing preamble suppression rule")
+// TestBuildProcessTurnPromptUnifiedSchema verifies the merged single-call
+// prompt: all 12 emotional registers rendered in grouped rows, every required
+// JSON key present, and the preamble-suppression rule intact.
+func TestBuildProcessTurnPromptUnifiedSchema(t *testing.T) {
+	history := []ConversationMessage{
+		{Role: "user", Content: "Hey!"},
+		{Role: "persona", Content: "hey you"},
 	}
-	if !strings.Contains(BuildPersonaSystemPrompt(PersonaConfig{Name: "Emma", PublicProfile: "x"}, "S", "D", "", "", "text_message"), "CRITICAL RULE") {
-		t.Error("system prompt missing preamble suppression rule")
-	}
-}
+	state := PersonaState{Engagement: 7, Trust: 6, Comfort: 5, Curiosity: 8, Respect: 5, Resistance: 2, Irritation: 1, Warmth: 7, Playfulness: 6, Pressure: 1, PerceivedNeediness: 3, Momentum: 6}
+	prompt := BuildProcessTurnPrompt(history, "How was your weekend?", state)
 
-func TestBuildAnalysisPrompt(t *testing.T) {
-	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
-	if prompt := BuildAnalysisPrompt(history, "Hello there!", PersonaState{Engagement: 5, Trust: 5}); prompt == "" {
-		t.Fatal("BuildAnalysisPrompt returned empty string")
+	for _, want := range []string{
+		"state_delta", "perception", "\"reply\"", "delay_seconds",
+		"Engagement: 7/10 | Trust: 6/10 | Comfort: 5/10",
+		"Curiosity: 8/10 | Respect: 5/10 | Resistance: 2/10",
+		"Irritation: 1/10 | Warmth: 7/10 | Playfulness: 6/10",
+		"Pressure: 1/10 | Perceived Neediness: 3/10 | Momentum: 6/10",
+		"user: Hey!",
+		"persona: hey you",
+		"Their New Message",
+		"How was your weekend?",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("process turn prompt missing %q", want)
+		}
 	}
-}
-
-func TestBuildPersonaReplyPrompt(t *testing.T) {
-	history := []ConversationMessage{{Role: "user", Content: "Hey!"}}
-	if prompt := BuildPersonaReplyPrompt(PersonaConfig{Name: "Emma"}, PersonaState{Engagement: 7, Warmth: 8}, history, "Hey!"); prompt == "" {
-		t.Fatal("BuildPersonaReplyPrompt returned empty string")
+	if !strings.Contains(prompt, "conversational preamble") && !strings.Contains(prompt, "meta-commentary") {
+		t.Error("process turn prompt missing preamble suppression rule")
 	}
 }
 

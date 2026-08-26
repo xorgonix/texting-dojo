@@ -31,11 +31,7 @@ func TestParseJSONObjectAcceptsCompleteJSONInAnUnclosedMarkdownFence(t *testing.
 	}
 }
 
-func TestPersonaEngineProcessUserMessageWithMarkdownFencedJSON(t *testing.T) {
-	responses := []string{
-		"```json\n{\"score\": {\"clarity\": 3, \"warmth\": 1}, \"state_delta\": {\"engagement\": -1}, \"perception\": \"They are checking whether I am still around.\", \"private_notes\": \"Keep it light.\"}\n```",
-		"```json\n{\"reply\": \"still here — I was starting to think you forgot about me 😄\", \"scheduled_delay_minutes\": 0}\n```",
-	}
+func TestPersonaEngineProcessUserMessageSingleMergedCall(t *testing.T) {
 	var calls int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/v1/chat/completions" {
@@ -49,13 +45,10 @@ func TestPersonaEngineProcessUserMessageWithMarkdownFencedJSON(t *testing.T) {
 		if len(request.Messages) != 2 {
 			t.Fatalf("messages = %d, want 2", len(request.Messages))
 		}
-		if calls >= len(responses) {
-			t.Fatalf("unexpected extra LLM call %d", calls+1)
-		}
-		json.NewEncoder(w).Encode(map[string]any{
-			"choices": []any{map[string]any{"message": map[string]string{"role": "assistant", "content": responses[calls]}}},
-		})
 		calls++
+		json.NewEncoder(w).Encode(map[string]any{
+			"choices": []any{map[string]any{"message": map[string]string{"role": "assistant", "content": "```json\n{\"state_delta\": {\"engagement\": -1, \"warmth\": 1}, \"perception\": \"They are checking whether I am still around.\", \"reply\": \"still here — I was starting to think you forgot about me 😄\", \"delay_seconds\": 12.0}\n```"}}},
+		})
 	}))
 	defer server.Close()
 
@@ -67,20 +60,26 @@ func TestPersonaEngineProcessUserMessageWithMarkdownFencedJSON(t *testing.T) {
 		Objective:    "Reconnect naturally.",
 		StartingCtx:  "You have not texted for two days.",
 		Medium:       "text_message",
-		State:        PersonaState{Engagement: 5},
+		State:        PersonaState{Engagement: 5, Warmth: 4},
 		UserMessage:  "test",
 	})
 	if err != nil {
 		t.Fatalf("ProcessUserMessage returned error: %v", err)
 	}
-	if calls != 2 {
-		t.Fatalf("LLM calls = %d, want 2 (analysis then reply)", calls)
+	if calls != 1 {
+		t.Fatalf("LLM calls = %d, want 1 (merged analysis+reply)", calls)
 	}
 	if result.Reply != "still here — I was starting to think you forgot about me 😄" {
 		t.Fatalf("reply = %q", result.Reply)
 	}
-	if result.NewState.Engagement != 4 {
-		t.Fatalf("engagement = %v, want 4", result.NewState.Engagement)
+	if result.NewState.Engagement != 4 || result.NewState.Warmth != 5 {
+		t.Fatalf("new state = %+v, want engagement=4 warmth=5", result.NewState)
+	}
+	if result.Perception != "They are checking whether I am still around." {
+		t.Fatalf("perception = %q", result.Perception)
+	}
+	if result.DelaySeconds != 12 {
+		t.Fatalf("delay seconds = %d, want 12", result.DelaySeconds)
 	}
 }
 

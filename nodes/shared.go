@@ -41,13 +41,6 @@ type TurnState struct {
 	Context            PracticeContext
 }
 
-type AnalysisResult struct {
-	NewState     llm.PersonaState
-	Score        llm.MessageScore
-	Perception   string
-	PrivateNotes string
-}
-
 func LoadOwnedSession(app core.App, sessionId, userId string) (*core.Record, error) {
 	session, err := app.FindRecordById("sessions", sessionId)
 	if err != nil {
@@ -454,18 +447,6 @@ func ParseStateDelta(current llm.PersonaState, delta any) *llm.PersonaState {
 	}
 
 	return &state
-}
-
-func ParseScore(score any) (*llm.MessageScore, error) {
-	var result llm.MessageScore
-
-	scoreBytes, err := json.Marshal(score)
-	if err != nil {
-		return &result, nil
-	}
-
-	err = json.Unmarshal(scoreBytes, &result)
-	return &result, err
 }
 
 func NormalizeSpace(s string) string {

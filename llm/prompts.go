@@ -89,63 +89,34 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 	return b.String()
 }
 
-func BuildAnalysisPrompt(history []ConversationMessage, userMessage string, state PersonaState) string {
+// BuildProcessTurnPrompt renders the single unified turn prompt: analyze the
+// user's message AND draft the persona's reply in one JSON payload. It shows
+// the persona all 12 of its emotional registers grouped by family so the
+// state_delta it returns covers every register.
+func BuildProcessTurnPrompt(history []ConversationMessage, userMessage string, state PersonaState) string {
 	var b strings.Builder
 
-	b.WriteString("Analyze this user message in the context of the conversation.\n\n")
+	b.WriteString("Process this turn of the text conversation. First think as the person you are playing, then write their reply.\n\n")
 
-	b.WriteString("## Current State\n\n")
-	b.WriteString(fmt.Sprintf("Engagement: %.0f/10, Trust: %.0f/10, Comfort: %.0f/10, Warmth: %.0f/10, Irritation: %.0f/10, Resistance: %.0f/10\n\n",
-		state.Engagement, state.Trust, state.Comfort, state.Warmth, state.Irritation, state.Resistance))
+	b.WriteString("## Your Current Emotional State\n\n")
+	b.WriteString(fmt.Sprintf("- Engagement: %.0f/10 | Trust: %.0f/10 | Comfort: %.0f/10\n", state.Engagement, state.Trust, state.Comfort))
+	b.WriteString(fmt.Sprintf("- Curiosity: %.0f/10 | Respect: %.0f/10 | Resistance: %.0f/10\n", state.Curiosity, state.Respect, state.Resistance))
+	b.WriteString(fmt.Sprintf("- Irritation: %.0f/10 | Warmth: %.0f/10 | Playfulness: %.0f/10\n", state.Irritation, state.Warmth, state.Playfulness))
+	b.WriteString(fmt.Sprintf("- Pressure: %.0f/10 | Perceived Neediness: %.0f/10 | Momentum: %.0f/10\n\n", state.Pressure, state.PerceivedNeediness, state.Momentum))
 
-	b.WriteString("## Conversation History\n\n")
+	b.WriteString("## Conversation\n\n")
 	for _, msg := range history {
 		b.WriteString(fmt.Sprintf("%s: %s\n", msg.Role, msg.Content))
 	}
-	b.WriteString("\n## User Message\n\n")
+	b.WriteString("\n## Their New Message\n\n")
 	b.WriteString(userMessage + "\n\n")
 
 	b.WriteString("## Response Format\n\n")
-	b.WriteString("Return a JSON object with:\n")
-	b.WriteString("- \"score\": object with scores 0-10 for: clarity, warmth, specificity, confidence, pressure, respect, brevity, question_quality, tone_match, medium_fit, playfulness, emotional_intensity\n")
-	b.WriteString("- \"state_delta\": object with changes (-3 to +3) for: engagement, trust, comfort, curiosity, respect, resistance, irritation, warmth, playfulness, pressure, perceived_neediness, momentum\n")
-	b.WriteString("- \"perception\": one sentence about what you think of this message (private, don't share)\n")
-	b.WriteString("- \"private_notes\": brief internal thought about how to respond\n")
-
-	return b.String()
-}
-
-func BuildPersonaReplyPrompt(config PersonaConfig, state PersonaState, history []ConversationMessage, userMessage string) string {
-	var b strings.Builder
-
-	b.WriteString("Generate your reply as this persona.\n\n")
-
-	b.WriteString("## Your Current Feelings\n\n")
-	b.WriteString(fmt.Sprintf("Engagement: %.0f/10 (how interested you are)\n", state.Engagement))
-	b.WriteString(fmt.Sprintf("Trust: %.0f/10 (how much you trust this person)\n", state.Trust))
-	b.WriteString(fmt.Sprintf("Comfort: %.0f/10 (how comfortable you feel)\n", state.Comfort))
-	b.WriteString(fmt.Sprintf("Warmth: %.0f/10 (how warm/friendly you feel)\n", state.Warmth))
-	b.WriteString(fmt.Sprintf("Playfulness: %.0f/10 (how playful you feel)\n", state.Playfulness))
-	b.WriteString(fmt.Sprintf("Resistance: %.0f/10 (how guarded you are)\n", state.Resistance))
-	b.WriteString(fmt.Sprintf("Irritation: %.0f/10 (how annoyed you are)\n", state.Irritation))
-	b.WriteString(fmt.Sprintf("Momentum: %.0f/10 (how much energy the conversation has)\n", state.Momentum))
-
-	b.WriteString("\n## Conversation\n\n")
-	for _, msg := range history {
-		role := "You"
-		if msg.Role == "user" {
-			role = config.Name
-		}
-		b.WriteString(fmt.Sprintf("%s: %s\n", role, msg.Content))
-	}
-	b.WriteString("\n## Their Message\n\n")
-	b.WriteString(userMessage + "\n\n")
-
-	b.WriteString("## Response Format\n\n")
-	b.WriteString("Return a JSON object with:\n")
-	b.WriteString("- \"reply\": your text message response (natural, conversational, NOT assistant-like)\n")
-	b.WriteString("- \"scheduled_delay_minutes\": optional delay in minutes before you send a follow-up (0 = none, use for double-texts or delayed responses)\n")
-	b.WriteString("\nCRITICAL RULE: Never include intros, greetings, meta-commentary, or conversational preamble (e.g., do not say 'Sure, here is my text:'). The \"reply\" value must contain ONLY the direct text message.\n")
+	b.WriteString("Return a single JSON object with these keys and nothing else:\n")
+	b.WriteString("- \"state_delta\": object of changes (-3 to +3) this message causes in you, with keys: engagement, trust, comfort, curiosity, respect, resistance, irritation, warmth, playfulness, pressure, perceived_neediness, momentum\n")
+	b.WriteString("- \"perception\": ONE private sentence about what you honestly think of their message (never share)\n")
+	b.WriteString("- \"reply\": your text message response - natural, conversational, NOT assistant-like. Never include intros, meta-commentary or preamble like 'Sure, here is my text:'\n")
+	b.WriteString("- \"delay_seconds\": how many seconds YOU would realistically wait before sending that reply given your personality, texting habits, and current mood (typically 3-90; higher when busy, guarded, irritated, or deliberately playing it cool; lower when excited or engaged)\n")
 
 	return b.String()
 }
