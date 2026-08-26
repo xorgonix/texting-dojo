@@ -156,8 +156,17 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 	return &chatResp, nil
 }
 
+// CallTelemetry captures the observable cost of one LLM call for flow_runs.
+type CallTelemetry struct {
+	Model            string
+	PromptTokens     int
+	CompletionTokens int
+}
+
+// ChatCompletionJSON parses a JSON payload with the default 2048-token cap.
 func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64) (map[string]any, error) {
-	return c.ChatCompletionJSONWithMaxTokens(messages, temperature, 2048)
+	result, _, err := c.ChatCompletionJSONWithUsage(messages, temperature, 2048)
+	return result, err
 }
 
 // ProcessTurnMaxTokens caps the unified analyze+reply generation. It must be
@@ -167,18 +176,30 @@ func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64)
 const ProcessTurnMaxTokens = 2048
 
 func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, error) {
+	result, _, err := c.ChatCompletionJSONWithUsage(messages, temperature, maxTokens)
+	return result, err
+}
+
+// ChatCompletionJSONWithUsage parses the JSON payload and returns token usage
+// telemetry alongside it so callers can record flow_runs rows.
+func (c *Client) ChatCompletionJSONWithUsage(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, CallTelemetry, error) {
 	resp, err := c.ChatCompletion(messages, temperature, maxTokens)
 	if err != nil {
-		return nil, err
+		return nil, CallTelemetry{}, err
+	}
+	if len(resp.Choices) == 0 {
+		return nil, CallTelemetry{}, fmt.Errorf("no choices in response")
 	}
 
-	if len(resp.Choices) == 0 {
-		return nil, fmt.Errorf("no choices in response")
+	usage := CallTelemetry{
+		Model:            c.Model,
+		PromptTokens:     resp.Usage.PromptTokens,
+		CompletionTokens: resp.Usage.CompletionTokens,
 	}
 
 	choice := resp.Choices[0]
 	if parsed, err := parseJSONObject(choice.Message.Content); err == nil {
-		return parsed, nil
+		return parsed, usage, nil
 	}
 	// Reasoning models occasionally emit the final JSON only inside their
 	// reasoning stream (or truncate content under pressure); try there before
@@ -186,16 +207,17 @@ func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, tempera
 	if choice.Message.ReasoningContent != "" {
 		if parsed, err := parseJSONObject(choice.Message.ReasoningContent); err == nil {
 			debuglog.Printf("llm: json recovered from reasoning_content field")
-			return parsed, nil
+			return parsed, usage, nil
 		}
 	}
 	if choice.Message.Reasoning != "" {
 		if parsed, err := parseJSONObject(choice.Message.Reasoning); err == nil {
 			debuglog.Printf("llm: json recovered from reasoning field")
-			return parsed, nil
+			return parsed, usage, nil
 		}
 	}
-	return parseJSONObject(choice.Message.Content)
+	parsed, err := parseJSONObject(choice.Message.Content)
+	return parsed, usage, err
 }
 
 // parseJSONObject accepts JSON returned either directly or inside one outer
@@ -241,3 +263,4 @@ func parseJSONObject(content string) (map[string]any, error) {
 	}
 	return result, nil
 }
+

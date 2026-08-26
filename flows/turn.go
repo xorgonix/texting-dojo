@@ -39,6 +39,7 @@ func TextingTurn(app core.App, engine *llm.PersonaEngine, sessionId, userId, con
 		"session_id": sessionId,
 		"user_id":    userId,
 		"content":    content,
+		"flow_name":  "texting_turn",
 	}
 
 	if _, err := flow.Run(shared); err != nil {
@@ -60,6 +61,8 @@ func DelayedFollowUp(app core.App, engine *llm.PersonaEngine, scheduledMessageId
 	flow := buildDelayedFlow(app, engine)
 	shared := pf.Shared{
 		"scheduled_message": scheduledMessage,
+		"session_id":        scheduledMessage.GetString("session"),
+		"flow_name":         "delayed_follow_up",
 	}
 
 	if _, err := flow.Run(shared); err != nil {
@@ -71,14 +74,14 @@ func DelayedFollowUp(app core.App, engine *llm.PersonaEngine, scheduledMessageId
 func buildTextingFlow(app core.App, engine *llm.PersonaEngine) *pf.Flow {
 	start := nodes.NewLoadSessionContextNode(app)
 	current := start.Then(nodes.NewSaveUserMessageNode(app))
-	current = current.Then(nodes.NewProcessTurnNode(engine))
+	current = current.Then(nodes.NewProcessTurnNode(app, engine))
 	current = current.Then(nodes.NewSchedulePersonaReplyNode(app))
 	return pf.NewFlow(start)
 }
 
 func buildDelayedFlow(app core.App, engine *llm.PersonaEngine) *pf.Flow {
 	start := nodes.NewLoadScheduledMessageContextNode(app)
-	current := start.Then(nodes.NewProcessTurnNode(engine))
+	current := start.Then(nodes.NewProcessTurnNode(app, engine))
 	current = current.Then(nodes.NewSavePersonaReplyNode(app))
 	current = current.Then(nodes.NewMarkScheduledMessageSentNode(app))
 	return pf.NewFlow(start)

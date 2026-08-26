@@ -158,18 +158,27 @@ func NewSaveUserMessageNode(app core.App) pf.Node {
 // NewProcessTurnNode performs the entire turn in ONE LLM call: state delta,
 // private perception, persona reply, and realistic delay_seconds (see
 // llm.BuildProcessTurnPrompt). It replaces the former two-call
-// AnalyzeUserMessage + GeneratePersonaReply pair.
-func NewProcessTurnNode(engine *llm.PersonaEngine) pf.Node {
+// AnalyzeUserMessage + GeneratePersonaReply pair. Every call records a
+// telemetry row into flow_runs.
+func NewProcessTurnNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 	return pf.NewFuncNodeFull(
 		func(shared pf.Shared) (any, error) {
 			state, err := getTurnState(shared)
 			if err != nil {
 				return nil, err
 			}
-			return state, nil
+			flowName, _ := shared["flow_name"].(string)
+			return struct {
+				State    TurnState
+				FlowName string
+			}{State: state, FlowName: flowName}, nil
 		},
 		func(prepRes any) (any, error) {
-			state := prepRes.(TurnState)
+			input := prepRes.(struct {
+				State    TurnState
+				FlowName string
+			})
+			state := input.State
 
 			systemPrompt := llm.BuildPersonaSystemPrompt(
 				state.Context.PersonaConfig,
@@ -186,7 +195,18 @@ func NewProcessTurnNode(engine *llm.PersonaEngine) pf.Node {
 				{Role: "user", Content: processPrompt},
 			}
 
-			result, err := engine.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, llm.ProcessTurnMaxTokens)
+			started := time.Now()
+			result, usage, err := engine.Client.ChatCompletionJSONWithUsage(messages, 0.7, llm.ProcessTurnMaxTokens)
+			durationMs := time.Since(started).Milliseconds()
+			recordFlowRun(app, recordFlowRunInput{
+				SessionID:  state.SessionID,
+				FlowName:   input.FlowName,
+				Model:      usage.Model,
+				TokensIn:   usage.PromptTokens,
+				TokensOut:  usage.CompletionTokens,
+				DurationMs: durationMs,
+				Error:      err,
+			})
 			if err != nil {
 				return nil, fmt.Errorf("process turn failed: %w", err)
 			}
@@ -198,6 +218,44 @@ func NewProcessTurnNode(engine *llm.PersonaEngine) pf.Node {
 			return pf.DefaultAction, nil
 		},
 	)
+}
+
+type recordFlowRunInput struct {
+	SessionID  string
+	FlowName   string
+	Model      string
+	TokensIn   int
+	TokensOut  int
+	DurationMs int64
+	Error      error
+}
+
+// recordFlowRun writes one flow_runs telemetry row per completed/failed turn
+// LLM call: tokens, latency, model. Telemetry failures must never break a
+// user's practice turn, so errors are only logged.
+func recordFlowRun(app core.App, input recordFlowRunInput) {
+	col, err := app.FindCollectionByNameOrId("flow_runs")
+	if err != nil {
+		debuglog.Printf("telemetry: flow_runs collection unavailable: %v", err)
+		return
+	}
+	rec := core.NewRecord(col)
+	rec.Set("flow_name", input.FlowName)
+	rec.Set("status", "completed")
+	if input.Error != nil {
+		rec.Set("status", "failed")
+		rec.Set("error_message", input.Error.Error())
+	}
+	rec.Set("model", input.Model)
+	rec.Set("tokens_in", input.TokensIn)
+	rec.Set("tokens_out", input.TokensOut)
+	rec.Set("duration_ms", input.DurationMs)
+	if input.SessionID != "" {
+		rec.Set("session", input.SessionID)
+	}
+	if err := app.Save(rec); err != nil {
+		debuglog.Printf("telemetry: failed to save flow_run session_id=%s error=%v", input.SessionID, err)
+	}
 }
 
 // SaveMessage inserts a conversation message with an atomically allocated

@@ -35,6 +35,7 @@ func newTurnHarness(t *testing.T, replyJSON string) (core.App, *llm.PersonaEngin
 			"choices": []any{map[string]any{
 				"message": map[string]string{"role": "assistant", "content": "```json\n" + replyJSON + "\n```"},
 			}},
+			"usage": map[string]any{"prompt_tokens": 11, "completion_tokens": 7},
 		})
 	}))
 	t.Cleanup(server.Close)
@@ -136,6 +137,35 @@ func TestTextingTurnQueuesReplyInsteadOfSending(t *testing.T) {
 	state := session.GetString("current_state_json")
 	if !containsWarmth(state, 6) {
 		t.Errorf("current_state_json = %s, want warmth advanced 5->6", state)
+	}
+}
+
+// TestTextingTurnRecordsFlowRunTelemetry proves every turn LLM call lands a
+// telemetry row in flow_runs with model, token counts, latency, and status.
+func TestTextingTurnRecordsFlowRunTelemetry(t *testing.T) {
+	app, engine, sessionID := newTurnHarness(t,
+		`{"state_delta": {}, "perception": "p", "reply": "telemetry reply", "delay_seconds": 4}`)
+
+	if _, err := TextingTurn(app, engine, sessionID, "", "hi again"); err != nil {
+		t.Fatalf("TextingTurn error = %v", err)
+	}
+
+	runs, _ := app.FindRecordsByFilter("flow_runs", "session = {:s}", "", 10, 0, map[string]any{"s": sessionID})
+	if len(runs) != 1 {
+		t.Fatalf("flow_runs rows = %d, want 1", len(runs))
+	}
+	run := runs[0]
+	if run.GetString("status") != "completed" {
+		t.Errorf("status = %q, want completed", run.GetString("status"))
+	}
+	if run.GetString("model") != "stub-model" {
+		t.Errorf("model = %q, want stub-model", run.GetString("model"))
+	}
+	if run.GetInt("tokens_in") != 11 || run.GetInt("tokens_out") != 7 {
+		t.Errorf("tokens = %d in / %d out, want 11/7", run.GetInt("tokens_in"), run.GetInt("tokens_out"))
+	}
+	if run.GetInt("duration_ms") < 0 {
+		t.Error("negative duration")
 	}
 }
 
