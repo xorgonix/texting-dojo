@@ -86,6 +86,8 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 			if set == "" {
 				set = "dating"
 			}
+			age := int(r.GetFloat("age"))
+			generation := r.GetString("generation")
 			grouped[set] = append(grouped[set], PersonaView{
 				Slug:          r.GetString("slug"),
 				Id:            r.Id,
@@ -96,6 +98,9 @@ func newSessionPageHandler(app core.App) func(e *core.RequestEvent) error {
 				BestFor:       personaBestFor(set, r.GetString("slug"), r.GetString("name")),
 				TextingHabit:  personaTextingHabit(set, r.GetString("slug")),
 				StablePattern: r.GetString("stable_pattern_md"),
+				Age:           age,
+				Generation:    generation,
+				CohortKeys:    cohortKeysFor(age, generation),
 			})
 		}
 
@@ -296,6 +301,23 @@ func personaPersonalityType(set string) string {
 	}
 }
 
+// cohortKeysFor maps a persona's age/generation to the Alpine quick-filter
+// buckets used on the New Session page. Unknown ages match every bucket so
+// unseeded personas never disappear behind a filter.
+func cohortKeysFor(age int, generation string) []string {
+	if age <= 0 {
+		return []string{"gen_z", "millennial", "gen_x_boomer"}
+	}
+	switch {
+	case age < 27:
+		return []string{"gen_z", "millennial"} // visible under both young tabs
+	case age < 43:
+		return []string{"millennial"}
+	default:
+		return []string{"gen_x_boomer", "millennial", "gen_z"}
+	}
+}
+
 func createSessionHandler(app core.App, engine *llm.PersonaEngine) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
 		user := GetAuthRecord(e, app)
@@ -388,7 +410,7 @@ func chatPageHandler(app core.App) func(e *core.RequestEvent) error {
 
 // latestInspectorHTML assembles the Vibe Inspector body from the session's
 // current emotional state plus the persona's most recent non-empty private
-// perception.
+// perception, including the demographic readout when ages are known.
 func latestInspectorHTML(app core.App, session *core.Record) template.HTML {
 	state := nodes.ParsePersonaState(session.GetString("current_state_json"))
 
@@ -402,7 +424,17 @@ func latestInspectorHTML(app core.App, session *core.Record) template.HTML {
 		perception = records[0].GetString("persona_private_perception_md")
 	}
 
-	return buildInspectorHTML(state, perception)
+	personaName, personaAge := "", 0
+	if persona, err := app.FindRecordById("personas", session.GetString("persona")); err == nil && persona != nil {
+		personaName = persona.GetString("name")
+		personaAge = int(persona.GetFloat("age"))
+	}
+	userAge := 0
+	if user, err := app.FindRecordById("users", session.GetString("user")); err == nil && user != nil {
+		userAge = int(user.GetFloat("age"))
+	}
+
+	return buildInspectorHTMLDemographics(state, perception, personaName, personaAge, userAge)
 }
 
 // messageRateLimiter caps practice turns at 30 per hour per user to protect

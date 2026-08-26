@@ -51,6 +51,10 @@ type PersonaConfig struct {
 	StartingState   PersonaState
 	ResponsePolicy  string
 	Memory          *PersonaMemory
+
+	Age        int    // persona's age in years (0 = unknown)
+	Generation string // gen_z | millennial | gen_x | boomer
+	UserAge    int    // the human player's age (0 = unknown)
 }
 
 type ConversationMessage struct {

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -95,6 +96,12 @@ func registerHandler(app core.App) func(e *core.RequestEvent) error {
 		record.SetEmail(email)
 		record.SetPassword(password)
 		record.SetVerified(true)
+		if ageRaw := strings.TrimSpace(e.Request.FormValue("age")); ageRaw != "" {
+			var age int
+			if _, err := fmt.Sscanf(ageRaw, "%d", &age); err == nil && age >= 13 && age <= 99 {
+				record.Set("age", age)
+			}
+		}
 
 		if err := app.Save(record); err != nil {
 			app.Logger().Error("Registration save failed", "error", err, "email", email)

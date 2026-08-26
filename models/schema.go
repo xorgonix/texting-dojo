@@ -55,6 +55,8 @@ func scenariosCollection() *core.Collection {
 		&core.EditorField{Name: "user_opening_prompt_md"},
 		&core.EditorField{Name: "persona_opening_message"},
 		&core.NumberField{Name: "difficulty"},
+		&core.NumberField{Name: "age_range_min"},
+		&core.NumberField{Name: "age_range_max"},
 		&core.JSONField{Name: "success_conditions_json"},
 		&core.JSONField{Name: "failure_conditions_json"},
 		&core.SelectField{Name: "status", Values: []string{"draft", "active", "archived"}},
@@ -68,6 +70,8 @@ func personasCollection() *core.Collection {
 		&core.TextField{Name: "name", Required: true},
 		&core.TextField{Name: "slug", Required: true},
 		&core.SelectField{Name: "persona_set", Values: []string{"dating", "review_board", "book_review", "editor"}},
+		&core.NumberField{Name: "age"},
+		&core.SelectField{Name: "generation", Values: []string{"gen_z", "millennial", "gen_x", "boomer"}},
 		&core.EditorField{Name: "public_profile_md"},
 		&core.EditorField{Name: "private_profile_md"},
 		&core.EditorField{Name: "voice_sample_md"},
@@ -385,7 +389,39 @@ func RegisterCollections(app core.App) error {
 	if err := addScheduledProcessingStatus(app); err != nil {
 		return err
 	}
+	if err := addAgeFields(app); err != nil {
+		return err
+	}
 
+	return nil
+}
+
+// addAgeFields backfills age/generation onto personas, demographic ranges
+// onto scenarios, and user age onto the auth collection for existing installs.
+func addAgeFields(app core.App) error {
+	type fieldPatch struct {
+		collection string
+		field      core.Field
+	}
+	patches := []fieldPatch{
+		{collection: "personas", field: &core.NumberField{Name: "age"}},
+		{collection: "personas", field: &core.SelectField{Name: "generation", Values: []string{"gen_z", "millennial", "gen_x", "boomer"}}},
+		{collection: "scenarios", field: &core.NumberField{Name: "age_range_min"}},
+		{collection: "scenarios", field: &core.NumberField{Name: "age_range_max"}},
+		{collection: "users", field: &core.NumberField{Name: "age", OnlyInt: true}},
+	}
+	for _, patch := range patches {
+		col, err := app.FindCollectionByNameOrId(patch.collection)
+		if err != nil {
+			return err
+		}
+		if col.Fields.GetByName(patch.field.GetName()) == nil {
+			col.Fields.Add(patch.field)
+			if err := app.Save(col); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

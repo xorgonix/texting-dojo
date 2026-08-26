@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="max-w-3xl mx-auto" x-data="{ activeTab: 'dating', inspectedPersona: null, creating: false }" x-init="$el.addEventListener('htmx:afterRequest', event => { if (event.detail.pathInfo?.requestPath === '/session/new' && !event.detail.successful) creating = false })">
+<div class="max-w-3xl mx-auto" x-data="{ activeTab: 'dating', inspectedPersona: null, creating: false, cohort: 'all' }" x-init="$el.addEventListener('htmx:afterRequest', event => { if (event.detail.pathInfo?.requestPath === '/session/new' && !event.detail.successful) creating = false })">
     <div class="mb-8 flex items-center justify-between gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Set up a practice</p>
@@ -33,9 +33,17 @@
         </section>
 
         <section>
-            <div class="mb-3">
-                <h2 class="text-xl font-semibold">2. Choose a Persona</h2>
-                <p class="text-sm text-base-content/60">Choose the kind of conversation you want to practice.</p>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-semibold">2. Choose a Persona</h2>
+                    <p class="text-sm text-base-content/60">Choose the kind of conversation you want to practice.</p>
+                </div>
+                <div role="group" aria-label="Filter personas by generation" class="flex flex-wrap items-center gap-1">
+                    <button type="button" class="btn btn-xs" :class="cohort === 'all' ? 'btn-primary' : 'btn-outline'" @click="cohort = 'all'">All</button>
+                    <button type="button" class="btn btn-xs" :class="cohort === 'gen_z' ? 'btn-primary' : 'btn-outline'" @click="cohort = 'gen_z'">Gen-Z (18–26)</button>
+                    <button type="button" class="btn btn-xs" :class="cohort === 'millennial' ? 'btn-primary' : 'btn-outline'" @click="cohort = 'millennial'">Millennial (27–42)</button>
+                    <button type="button" class="btn btn-xs" :class="cohort === 'gen_x_boomer' ? 'btn-primary' : 'btn-outline'" @click="cohort = 'gen_x_boomer'">Gen-X / Boomer (43+)</button>
+                </div>
             </div>
 
             <div role="tablist" class="tabs tabs-box overflow-x-auto w-full flex-nowrap mb-4" aria-label="Persona category">
@@ -49,13 +57,15 @@
                 <p class="text-sm text-base-content/60">{{.Description}}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch">
                     {{range .Personas}}
-                    <div class="rounded-xl border border-base-300 bg-base-200 p-3 transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10 flex flex-col">
+                    <div class="rounded-xl border border-base-300 bg-base-200 p-3 transition-colors hover:bg-base-300 has-[:checked]:border-primary has-[:checked]:bg-primary/10 flex flex-col"
+                         x-show="cohort === 'all'{{range .CohortKeys}} || cohort === '{{.}}'{{end}}"
+                         x-cloak>
                         <label class="flex cursor-pointer items-start gap-3 flex-1">
                             <input type="radio" name="persona" value="{{.Id}}" class="radio radio-primary shrink-0" {{if and $.PreselectPersona (eq .Id $.PreselectPersona)}}checked{{end}} required />
                             <span class="min-w-0 space-y-1.5">
                                 <span class="flex items-center justify-between gap-2">
-                                    <span class="font-bold break-words leading-snug">{{.Name}}</span>
-                                    <span class="badge badge-sm badge-outline shrink-0 whitespace-normal break-words text-right">{{.BestFor}}</span>
+                                    <span class="font-bold break-words leading-snug">{{.Name}}{{if gt .Age 0}}, {{.Age}}{{end}}</span>
+                                    {{if .Generation}}<span class="badge badge-sm badge-outline shrink-0 whitespace-normal break-words text-right uppercase">{{.Generation}}</span>{{end}}
                                 </span>
                                 <span class="block text-xs text-base-content/70 leading-relaxed line-clamp-2">{{.PublicProfile}}</span>
                                 {{if .VoiceSample}}

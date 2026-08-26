@@ -58,6 +58,10 @@ type PersonaView struct {
 	BestFor       string
 	TextingHabit  string
 	StablePattern string
+	// Demographics power the cohort quick-filter and card badges.
+	Age        int
+	Generation string
+	CohortKeys []string // Alpine filter buckets this persona belongs to
 }
 
 type PersonaGroupView struct {

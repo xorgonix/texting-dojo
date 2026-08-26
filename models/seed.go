@@ -979,6 +979,10 @@ func seedPersonas(app core.App) error {
 		rec.Set("boundaries_json", string(boundariesJSON))
 		rec.Set("starting_state_json", string(stateJSON))
 		rec.Set("allowed_mediums_json", string(mediumsJSON))
+		if demo, ok := personaDemographics[p.slug]; ok {
+			rec.Set("age", demo.age)
+			rec.Set("generation", demo.generation)
+		}
 		rec.Set("visibility", p.visibility)
 		rec.Set("status", "active")
 
@@ -987,6 +991,22 @@ func seedPersonas(app core.App) error {
 		}
 	}
 	return nil
+}
+
+// personaDemographics gives each seeded persona an age and generational
+// cohort so prompts can modulate vocabulary, pacing, and life context.
+var personaDemographics = map[string]struct {
+	age        int
+	generation string
+}{
+	"emma": {28, "millennial"}, "lena": {30, "millennial"},
+	"zoe": {24, "gen_z"}, "riley": {22, "gen_z"},
+	"maya": {31, "millennial"}, "nora": {26, "gen_z"},
+	"tessa": {27, "millennial"}, "brooke": {33, "millennial"},
+	"liam": {29, "millennial"}, "marcus": {45, "gen_x"},
+	"ethan": {23, "gen_z"}, "julian": {26, "gen_z"},
+	"evelyn": {60, "boomer"}, "arthur": {65, "boomer"},
+	"diane": {58, "gen_x"}, "richard": {48, "gen_x"},
 }
 
 func seedCourses(app core.App) error {

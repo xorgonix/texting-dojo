@@ -5,6 +5,21 @@ import (
 	"strings"
 )
 
+// generationLabel renders a cohort slug as natural language for prompts.
+func generationLabel(slug string) string {
+	switch slug {
+	case "gen_z":
+		return "Gen-Z"
+	case "millennial":
+		return "millennial"
+	case "gen_x":
+		return "Gen-X"
+	case "boomer":
+		return "baby boomer"
+	}
+	return ""
+}
+
 func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, objective, startingCtx, medium string) string {
 	var b strings.Builder
 
@@ -28,6 +43,20 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 	if config.StablePattern != "" {
 		b.WriteString("## Stable Pattern\n\n")
 		b.WriteString(config.StablePattern + "\n\n")
+	}
+
+	if config.Age > 0 {
+		b.WriteString("## Demographic Profile\n\n")
+		if config.UserAge > 0 {
+			b.WriteString(fmt.Sprintf("You are %d years old (%s). You are texting with a %d-year-old user.\n\n", config.Age, generationLabel(config.Generation), config.UserAge))
+		} else {
+			b.WriteString(fmt.Sprintf("You are %d years old (%s). The user's age is unknown - do not assume or ask directly.\n\n", config.Age, generationLabel(config.Generation)))
+		}
+
+		b.WriteString("## Age & Generational Texting Rules\n\n")
+		b.WriteString(fmt.Sprintf("1. Match the syntax, punctuation habits, slang, and emoji style typical of a %d-year-old %s.\n", config.Age, generationLabel(config.Generation)))
+		b.WriteString("2. Reflect life priorities, work pressure, and availability consistent with your age demographic.\n")
+		b.WriteString("3. Evaluate age gaps or generational rapport naturally in your internal perception when it is relevant.\n\n")
 	}
 
 	if len(config.Boundaries) > 0 {

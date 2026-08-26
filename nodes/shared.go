@@ -206,6 +206,9 @@ func BuildPersonaConfig(persona *core.Record, state llm.PersonaState) llm.Person
 		Boundaries:      ParseBoundaries(persona),
 		StartingState:   state,
 		ResponsePolicy:  persona.GetString("response_policy_md"),
+
+		Age:        int(persona.GetFloat("age")),
+		Generation: persona.GetString("generation"),
 	}
 }
 
