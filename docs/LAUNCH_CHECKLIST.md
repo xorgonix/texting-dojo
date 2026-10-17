@@ -65,6 +65,7 @@ Test restore into a scratch directory before go-live.
 - Footer on every page: Privacy · Terms · Delete Your Data · Reset Password
 - Cookie banner (essential-only claim is true — no analytics scripts ship by default)
 - Self-service account purge (`/delete-data`) wipes enrollments, sessions, messages, debriefs, memories, user record in one transaction
+- Self-service account settings (`/account`): email + password change, both verified against the current password; rotates the auth token key so other sessions are signed out; attempts throttled (8 per 15 min). No email recovery — `/forgot-password` points users here or to the admin dashboard.
 - Before launch: have a human re-read `/privacy` and `/terms`; add your company entity + contact email.
 
 ## 8. Mobile ✅ audited

@@ -52,7 +52,7 @@
         {{range $index, $message := .Messages}}
         {{if and (eq $.Session.Initiator "persona") (eq (len $.Messages) 1) (eq $index 0)}}
         <div x-data="{ showMessage: false }" x-init="setTimeout(() => showMessage = true, 900)">
-            <div x-show="!showMessage" class="chat chat-start"><div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div></div>
+            <div x-show="!showMessage" class="chat chat-start"><div class="chat-bubble"><span class="loading loading-dots loading-sm"></span></div></div>
             <div x-show="showMessage" x-cloak class="chat chat-start"><div class="chat-header text-xs text-base-content/55 mb-1">{{$.Session.PersonaName}}</div><div class="chat-bubble">{{$message.Content}}</div></div>
         </div>
         {{else}}
@@ -63,7 +63,7 @@
         {{end}}
         {{end}}
         <div id="typing-anchor" x-ref="typingAnchor">
-            <div x-show="isTyping" x-cloak class="chat chat-start mb-3"><div class="chat-header text-xs text-base-content/55 mb-1">{{.Session.PersonaName}}</div><div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div></div>
+            <div x-show="isTyping" x-cloak class="chat chat-start mb-3"><div class="chat-header text-xs text-base-content/55 mb-1">{{.Session.PersonaName}}</div><div class="chat-bubble"><span class="loading loading-dots loading-sm"></span></div></div>
         </div>
     </div>
 
@@ -86,13 +86,13 @@
         <details class="mb-3 rounded-lg bg-base-200 px-3 py-2" open>
             <summary class="cursor-pointer text-sm font-medium">Ask the coach</summary>
             <form hx-post="/session/{{.Session.Id}}/coach" hx-target="#typing-anchor" hx-swap="beforebegin" hx-indicator="#coach-spinner" hx-disabled-elt="find button" @submit="if ($el.reportValidity()) coachBusy = true" class="mt-2 flex gap-2">
-                <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="Is this too much?" class="input input-bordered input-sm min-w-0 flex-1" required />
+                <input type="text" name="question" aria-label="Question for your coach" autocomplete="off" placeholder="Is this too much?" class="input input-sm min-w-0 flex-1" required />
                 <button type="submit" class="btn btn-sm btn-secondary gap-1"><span id="coach-spinner" x-show="coachBusy" x-cloak class="loading loading-spinner loading-xs animate-spin"></span><span x-show="!coachBusy" class="hidden sm:inline">Ask</span><span x-show="coachBusy" x-cloak class="hidden sm:inline">Thinking…</span><i x-show="!coachBusy" data-lucide="sparkles" class="size-4"></i></button>
             </form>
 
         </details>
         <form hx-post="/session/{{.Session.Id}}/message" hx-target="#typing-anchor" hx-swap="beforebegin" x-ref="messageForm" @submit="queueMessage()" class="flex gap-2">
-            <textarea name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="textarea textarea-bordered min-h-12 min-w-0 flex-1 resize-none overflow-y-auto" rows="1" x-ref="messageInput" x-model="messageInput" :readonly="isTyping" @input="resizeComposer()" @keydown.enter="handleComposerKeydown($event)" x-init="resizeComposer()" required></textarea>
+            <textarea name="content" aria-label="Message to {{.Session.PersonaName}}" autocomplete="off" placeholder="Message {{.Session.PersonaName}}…" class="textarea min-h-12 min-w-0 flex-1 resize-none overflow-y-auto" rows="1" x-ref="messageInput" x-model="messageInput" :readonly="isTyping" @input="resizeComposer()" @keydown.enter="handleComposerKeydown($event)" x-init="resizeComposer()" required></textarea>
             <button type="submit" class="btn btn-primary" aria-label="Send message" :disabled="isTyping || !messageInput.trim()"><i data-lucide="send-horizontal" class="size-4"></i><span class="hidden sm:inline">Send</span></button>
         </form>
         {{else}}

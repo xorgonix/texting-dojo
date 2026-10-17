@@ -213,14 +213,14 @@ type StaticPageView struct {
 }
 
 type MorphContent struct {
-	FromLabel string
-	ToLabel   string
-	FromText  string
-	ToText    string
+	FromLabel  string
+	ToLabel    string
+	FromText   string
+	ToText     string
 	MeterLabel string
-	FromMeter int // percent
-	ToMeter   int
-	Accent    string // tailwind accent hue, e.g. "indigo"
+	FromMeter  int // percent
+	ToMeter    int
+	Accent     string // tailwind accent hue, e.g. "indigo"
 }
 
 type PainPoint struct {
@@ -295,12 +295,12 @@ type CurriculumView struct {
 }
 
 type StoryCard struct {
-	Name       string
-	Quote      string
-	Before     string
-	After      string
-	StatLabel  string
-	StatValue  string
+	Name      string
+	Quote     string
+	Before    string
+	After     string
+	StatLabel string
+	StatValue string
 }
 
 type StoriesView struct {

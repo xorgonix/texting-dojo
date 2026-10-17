@@ -31,7 +31,7 @@ func TestParseJSONObjectAcceptsCompleteJSONInAnUnclosedMarkdownFence(t *testing.
 	}
 }
 
-func TestPersonaEngineProcessUserMessageSingleMergedCall(t *testing.T) {
+func TestPersonaEngineProcessTurnSingleMergedCall(t *testing.T) {
 	var calls int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/v1/chat/completions" {
@@ -53,7 +53,7 @@ func TestPersonaEngineProcessUserMessageSingleMergedCall(t *testing.T) {
 	defer server.Close()
 
 	engine := NewPersonaEngine(NewClient(server.URL, "", "test-model", time.Second))
-	result, err := engine.ProcessUserMessage(TurnContext{
+	result, err := engine.ProcessTurn(TurnContext{
 		Persona:      PersonaConfig{Name: "Emma", PersonalityType: "dating practice persona"},
 		ScenarioName: "Respond after a delay",
 		ScenarioDesc: "A casual texting scenario.",
@@ -64,7 +64,7 @@ func TestPersonaEngineProcessUserMessageSingleMergedCall(t *testing.T) {
 		UserMessage:  "test",
 	})
 	if err != nil {
-		t.Fatalf("ProcessUserMessage returned error: %v", err)
+		t.Fatalf("ProcessTurn returned error: %v", err)
 	}
 	if calls != 1 {
 		t.Fatalf("LLM calls = %d, want 1 (merged analysis+reply)", calls)

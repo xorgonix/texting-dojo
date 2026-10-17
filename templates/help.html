@@ -11,6 +11,7 @@
             <h2 class="card-title text-lg">Contents</h2>
             <ul class="list-decimal list-inside space-y-1 text-sm">
                 <li><a href="#qstart" class="link link-hover">Quick Start</a></li>
+                <li><a href="#demo" class="link link-hover">The Free Demo</a></li>
                 <li><a href="#dashboard" class="link link-hover">The Dashboard</a></li>
                 <li><a href="#start" class="link link-hover">Starting a Session</a></li>
                 <li><a href="#chat" class="link link-hover">The Chat Room</a></li>
@@ -30,7 +31,7 @@
         <div class="card-body">
             <h2 class="card-title">Quick Start</h2>
             <ol class="list-decimal list-inside space-y-2 text-base-content/80">
-                <li><strong>Run</strong> the server with <code class="bg-base-300 px-1 rounded">go run . serve</code>, then open your browser to <code class="bg-base-300 px-1 rounded">http://127.0.0.1:8090</code>.</li>
+                <li>Just visiting? <strong>Try the demo</strong> — it's the phone mockup at the top of the home page. Three free messages, no account needed.</li>
                 <li><strong>Register</strong> an account (name, email, password 8+). You'll land on an "Account Created" confirmation then auto-redirect to your dashboard.</li>
                 <li><strong>Log in</strong> with your email and password. You'll see "Welcome Back" then auto-redirect to your dashboard.</li>
                 <li><strong>Start a session</strong> — pick a scenario, a persona, and a mode.</li>
@@ -38,6 +39,19 @@
                 <li><strong>End the session</strong> to see your coaching debrief.</li>
             </ol>
             <p class="text-sm text-base-content/60 mt-4">On startup the server logs the LLM config and runs a health check. If you see "LLM health check FAILED", the AI backend isn't reachable — see <a href="#troubleshoot" class="link link-info">Troubleshooting</a>.</p>
+        </div>
+    </div>
+    <!-- Free Demo -->
+    <div id="demo" class="card bg-base-200 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">The Free Demo</h2>
+            <p class="text-base-content/80">The home page has a working phone mockup — that's the real simulator, not a video. You text Tessa through the <em>weak opener</em> recovery drill: three free messages, no account, no signup.</p>
+            <ul class="list-disc list-inside space-y-1 text-base-content/80 mt-2">
+                <li>A counter in the phone header shows how many free turns you have left.</li>
+                <li>Progress lives in a signed browser cookie (<code>demo_session</code>) — nothing is stored on the server.</li>
+                <li>After the third message the composer disappears and the conversation gate shows what a full debrief would reveal.</li>
+                <li>Seven more free drills (dating, workplace, de-escalation…) live at <a href="/#phone-demo" class="link">the bottom of the home page</a>.</li>
+            </ul>
         </div>
     </div>
     <!-- Dashboard -->
@@ -196,7 +210,9 @@
     <div id="accounts" class="card bg-base-200 shadow-sm">
         <div class="card-body">
             <h2 class="card-title">Accounts &amp; Settings</h2>
-            <p class="text-base-content/80">Click your email in the navbar to open the dropdown: Dashboard, New Session, Help, and Logout.</p>
+            <p class="text-base-content/80">Click your email in the navbar to open the dropdown: <strong>Account settings</strong>, <strong>Delete account &amp; data</strong>, and <strong>Logout</strong> (plus a theme picker).</p>
+            <p class="text-base-content/80 mt-2"><strong>Account settings</strong> (<code>/account</code>) lets you change your email or password. Both changes require your current password, and after a change every other signed-in device is logged out automatically.</p>
+            <p class="text-sm text-base-content/60 mt-2">Forgot your password? There is no email recovery: change it on the Account settings page if you're still logged in, or ask the operator to reset it from the admin dashboard. See the <a href="/forgot-password" class="link">reset password</a> page for details.</p>
             <p class="text-base-content/80 mt-2">All application settings are read from the local <code>config.json</code> file. Copy <code>config.example.json</code> to <code>config.json</code>, then edit the server, LLM, debug, and scheduler values before launching.</p>
             <p class="text-sm text-base-content/60 mt-2">Set <code>debug</code> to <code>true</code> in <code>config.json</code> to print request, flow, and LLM timing traces to the server console. API keys and chat content are not logged.</p>
         </div>
@@ -225,6 +241,20 @@
                     <div class="collapse-title font-semibold">Login / registration issues</div>
                     <div class="collapse-content text-sm text-base-content/70">
                         <p>"An account with that email already exists" means use Login instead. Passwords must be 8+ characters and match. Every user-facing error shows as an inline red alert on the page.</p>
+                    </div>
+                </div>
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">Forgot my password</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>There's no email recovery. Change it on <a href="/account" class="link">Account settings</a> if you're still logged in; otherwise ask the operator to reset it from the admin dashboard. <a href="/forgot-password" class="link">Details here.</a></p>
+                    </div>
+                </div>
+                <div class="collapse collapse-arrow join-item border border-base-300">
+                    <input type="radio" name="trouble-accordion" />
+                    <div class="collapse-title font-semibold">Demo says the free trial is over</div>
+                    <div class="collapse-content text-sm text-base-content/70">
+                        <p>You've used your 3 free messages. Reload the page to start fresh — the demo state lives only in a browser cookie and resets on reload.</p>
                     </div>
                 </div>
                 <div class="collapse collapse-arrow join-item border border-base-300">

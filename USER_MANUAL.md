@@ -295,8 +295,17 @@ Click **Help** in the navbar (top-right of every page) to open the full Help & G
 
 ### Your account
 Click your email in the navbar (top-right) to open a dropdown:
-- **Account settings** — opens the data-deletion page (see [Section 12](#12-privacy-terms--deleting-your-data)).
+- **Account settings** — change your email or password (see below).
+- **Delete account & data** — opens the data-deletion page (see [Section 12](#12-privacy-terms--deleting-your-data)).
 - **Log out** — sign out and back to the login page.
+
+### Account settings (`/account`)
+This page lets you change your email and your password:
+- **Change email** — enter the new email and your current password. Other sessions are signed out and you stay logged in on this device.
+- **Change password** — enter the new password (8+ characters, confirmed) plus your current password. All other devices are signed out immediately.
+- If someone tries this page from a stolen session, they're blocked: wrong-password attempts are limited to 8 per 15 minutes.
+
+> **Forgot your password?** There's no email recovery: change it on Account settings if you're still logged in, or ask the operator to reset it from the admin dashboard.
 
 ### Application configuration
 
@@ -339,9 +348,9 @@ Optional settings:
 Visitors who aren't logged in get a public marketing page: the product pitch, persona lineup, pricing, and the interactive demo. Logged-in users are sent straight to their dashboard.
 
 ### Free 60-second demo drill
-On the landing page, scroll to **Try It Now: The Weak Opener Drill**. You text Tessa through a realistic recovery scenario — three free messages, no account needed. Progress lives in a signed browser cookie; nothing is stored on the server.
+The demo is built right into the landing page hero, inside a live phone mockup: you text Tessa through a realistic recovery scenario — three free messages, no account needed. A counter in the phone header shows your remaining turns. Progress lives in a signed browser cookie; nothing is stored on the server.
 
-After your third message you reach the end of the free trial: a blurred preview of Tessa's state analysis with a link to the course. Reload the page (or clear the `demo_session` cookie) to retake it.
+After your third message, the composer disappears and you reach the end of the free trial: a blurred preview of Tessa's state analysis with a link to the course. Reload the page (or clear the `demo_session` cookie) to retake it.
 
 ### Course sales page (`/course/dating`)
 The public sales page for **The Modern Dating Playbook** ($97): the problem it solves, a curriculum breakdown (Modules 1–4 mapped to the 12 dojo drills), the offer stack, and the 30-day money-back guarantee.
@@ -396,7 +405,11 @@ The message was blocked before reaching the persona because it contained explici
 ### Login / registration issues
 - **"An account with that email already exists"** — use **Login** instead.
 - **Passwords don't match** — re-type carefully; password must be 8+ characters.
+- **Too many login attempts** — login is limited to 10 attempts per 15 minutes; wait a few minutes and try again.
 - If you log in but the dashboard doesn't load your data, make sure third-party cookies aren't blocked (the app uses a session cookie).
+
+### Forgot password
+The app does not send email: there is no email-based password recovery. If you're still logged in, change your password on [Account settings (`/account`)](#10-accounts--settings). If you can't log in at all, ask the operator to reset your password from the admin dashboard — the `/forgot-password` page explains this.
 
 ### Bought the course but My Courses is empty
 Enrollment is created by the payment webhook. Check that:

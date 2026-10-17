@@ -60,6 +60,14 @@ func main() {
 	debuglog.Printf("startup: services and routes registered")
 	logStartupURLs(cfg.Server.HTTPAddress, machineIP)
 
+	// Stop the scheduler goroutine cleanly when the server shuts down.
+	app.OnTerminate().BindFunc(func(e *core.TerminateEvent) error {
+		if services != nil && services.Scheduler != nil {
+			services.Scheduler.Stop()
+		}
+		return e.Next()
+	})
+
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
 	}

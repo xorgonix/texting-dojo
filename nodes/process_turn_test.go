@@ -10,9 +10,9 @@ func TestParseProcessTurnResult(t *testing.T) {
 	t.Run("full payload applies deltas, perception, and delay", func(t *testing.T) {
 		current := llm.PersonaState{Engagement: 5, Warmth: 4, Irritation: 2}
 		result, err := llm.ParseProcessTurnResult(map[string]any{
-			"state_delta":  map[string]any{"engagement": float64(1), "warmth": float64(2), "irritation": float64(-1)},
-			"perception":   "  Testing whether I bite.  ",
-			"reply":        "hey :) what's up",
+			"state_delta":   map[string]any{"engagement": float64(1), "warmth": float64(2), "irritation": float64(-1)},
+			"perception":    "  Testing whether I bite.  ",
+			"reply":         "hey :) what's up",
 			"delay_seconds": float64(18.9),
 		}, current)
 		if err != nil {

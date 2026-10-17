@@ -404,7 +404,7 @@ var curricula = map[string]curriculumDef{
 			}
 		}{
 			{
-				title: "Module 1 — Ditching Generic Openers",
+				title:       "Module 1 — Ditching Generic Openers",
 				description: "Craft high-response opening texts based on profile details without sounding scripted.",
 				lessons: []struct {
 					title      string
@@ -418,7 +418,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 2 — Banter, Teasing & Playful Tension",
+				title:       "Module 2 — Banter, Teasing & Playful Tension",
 				description: "Keep threads lively, tease without offending, hold momentum.",
 				lessons: []struct {
 					title      string
@@ -432,7 +432,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 3 — The Seamless Transition",
+				title:       "Module 3 — The Seamless Transition",
 				description: "Move from app chat to texts, and from texts to a real date.",
 				lessons: []struct {
 					title      string
@@ -446,7 +446,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 4 — Reading Mixed Signals & Pacing",
+				title:       "Module 4 — Reading Mixed Signals & Pacing",
 				description: "Stay grounded when replies slow down; set boundaries lightly.",
 				lessons: []struct {
 					title      string
@@ -476,7 +476,7 @@ var curricula = map[string]curriculumDef{
 			}
 		}{
 			{
-				title: "Module 1 — Decoding the New Language",
+				title:       "Module 1 — Decoding the New Language",
 				description: "Emojis, punctuation, and why exclamation points equal warmth (not shouting).",
 				lessons: []struct {
 					title      string
@@ -490,7 +490,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 2 — The App-to-Text Bridge",
+				title:       "Module 2 — The App-to-Text Bridge",
 				description: "Transition off Bumble or Hinge into SMS without sounding like a stranger.",
 				lessons: []struct {
 					title      string
@@ -504,7 +504,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 3 — Making Low-Pressure Plans",
+				title:       "Module 3 — Making Low-Pressure Plans",
 				description: "Suggest coffee or drinks cleanly without becoming a 4-week text pen-pal.",
 				lessons: []struct {
 					title      string
@@ -518,7 +518,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 4 — Boundaries & Past Chapters",
+				title:       "Module 4 — Boundaries & Past Chapters",
 				description: "Mention divorces, adult kids, or past loss lightly without heavy emotional dumping.",
 				lessons: []struct {
 					title      string
@@ -548,7 +548,7 @@ var curricula = map[string]curriculumDef{
 			}
 		}{
 			{
-				title: "Module 1 — High-Signal Cold Outreach & Follow-Ups",
+				title:       "Module 1 — High-Signal Cold Outreach & Follow-Ups",
 				description: "Write emails and DMs that get opened and answered by executives.",
 				lessons: []struct {
 					title      string
@@ -562,7 +562,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 2 — Objection Handling & Rate Defense",
+				title:       "Module 2 — Objection Handling & Rate Defense",
 				description: "Negotiate prices and hold your ground confidently.",
 				lessons: []struct {
 					title      string
@@ -576,7 +576,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 3 — Boundary Setting with Bosses & Clients",
+				title:       "Module 3 — Boundary Setting with Bosses & Clients",
 				description: "Manage scope creep, late-night pings, and unreasonable deadlines without burning bridges.",
 				lessons: []struct {
 					title      string
@@ -590,7 +590,7 @@ var curricula = map[string]curriculumDef{
 				},
 			},
 			{
-				title: "Module 4 — Concise Executive Summaries & Review Boards",
+				title:       "Module 4 — Concise Executive Summaries & Review Boards",
 				description: "Master pitch structures for formal reviewers — chairs, skeptics, and process reviewers.",
 				lessons: []struct {
 					title      string
@@ -902,7 +902,7 @@ func curriculumHandler(app core.App, trackID string) func(e *core.RequestEvent) 
 	return func(e *core.RequestEvent) error {
 		view := CurriculumView{
 			Title: def.title, Content: "curriculum", User: GetAuthRecord(e, app),
-			TrackID: trackID,
+			TrackID:    trackID,
 			CourseName: def.courseName, PriceLabel: def.priceLabel, CTAURL: def.ctaURL, Guarantee: def.guarantee,
 		}
 		for _, m := range def.modules {

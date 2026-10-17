@@ -13,10 +13,18 @@ func NewPersonaEngine(client *Client) *PersonaEngine {
 	return &PersonaEngine{Client: client}
 }
 
-// ProcessUserMessage handles one full turn with a SINGLE LLM call: the model
-// returns its state delta, private perception, texted reply, and a realistic
-// delay in one unified JSON payload (see BuildProcessTurnPrompt).
-func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, error) {
+// ProcessTurn handles one full turn with a SINGLE LLM call: the model returns
+// its state delta, private perception, texted reply, and a realistic delay in
+// one unified JSON payload (see BuildProcessTurnPrompt).
+func (e *PersonaEngine) ProcessTurn(ctx TurnContext) (*PersonaResponse, error) {
+	response, _, err := e.ProcessTurnWithUsage(ctx)
+	return response, err
+}
+
+// ProcessTurnWithUsage runs ProcessTurn and additionally returns the token
+// telemetry of the call so callers can record flow_runs rows. Telemetry is
+// returned even on failure when it is available.
+func (e *PersonaEngine) ProcessTurnWithUsage(ctx TurnContext) (*PersonaResponse, CallTelemetry, error) {
 	systemPrompt := BuildPersonaSystemPrompt(
 		ctx.Persona,
 		ctx.ScenarioName,
@@ -33,12 +41,16 @@ func (e *PersonaEngine) ProcessUserMessage(ctx TurnContext) (*PersonaResponse, e
 		{Role: "user", Content: processPrompt},
 	}
 
-	result, err := e.Client.ChatCompletionJSONWithMaxTokens(messages, 0.7, ProcessTurnMaxTokens)
+	result, usage, err := e.Client.ChatCompletionJSONWithUsage(messages, 0.7, ProcessTurnMaxTokens)
 	if err != nil {
-		return nil, fmt.Errorf("process turn failed: %w", err)
+		return nil, usage, fmt.Errorf("process turn failed: %w", err)
 	}
 
-	return ParseProcessTurnResult(result, ctx.State)
+	response, err := ParseProcessTurnResult(result, ctx.State)
+	if err != nil {
+		return nil, usage, err
+	}
+	return response, usage, nil
 }
 
 // ParseProcessTurnResult converts the unified turn JSON payload into a
@@ -51,11 +63,11 @@ func ParseProcessTurnResult(result map[string]any, current PersonaState) (*Perso
 		return nil, err
 	}
 
-	newState, _ := parseStateDelta(current, result["state_delta"])
+	newState := ApplyStateDelta(current, result["state_delta"])
 
 	response := &PersonaResponse{
 		Reply:    reply,
-		NewState: *newState,
+		NewState: newState,
 	}
 	if v, ok := result["perception"].(string); ok {
 		response.Perception = strings.TrimSpace(v)
@@ -112,12 +124,17 @@ func ReplyFromResult(result map[string]any) (string, error) {
 	return reply, nil
 }
 
-func parseStateDelta(current PersonaState, delta any) (*PersonaState, error) {
+// ApplyStateDelta merges an LLM-provided state delta onto the current state.
+// Unknown or non-numeric dimensions are ignored; every dimension present is
+// added to the current value and clamped to the 0..10 range. It is the single
+// source of truth for delta application — other packages that must apply a
+// state delta (flows, tests) call this instead of keeping their own copy.
+func ApplyStateDelta(current PersonaState, delta any) PersonaState {
 	state := current
 
 	deltaMap, ok := delta.(map[string]any)
 	if !ok {
-		return &state, nil
+		return state
 	}
 
 	if v, ok := deltaMap["engagement"].(float64); ok {
@@ -157,7 +174,7 @@ func parseStateDelta(current PersonaState, delta any) (*PersonaState, error) {
 		state.Momentum = clamp(state.Momentum+v, 0, 10)
 	}
 
-	return &state, nil
+	return state
 }
 
 func clamp(val, min, max float64) float64 {

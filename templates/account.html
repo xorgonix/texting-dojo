@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="mx-auto max-w-2xl">
+    <h1 class="text-3xl font-bold">Account Settings</h1>
+    <p class="text-sm text-base-content/60 mt-1">Signed in as <span id="nav-email" class="font-medium text-base-content/80">{{.User.Email}}</span></p>
+
+    <div id="account-feedback" class="mt-4" aria-live="polite"></div>
+
+    <div class="card bg-base-200 shadow-sm mt-4">
+        <div class="card-body">
+            <h2 class="card-title text-lg">Change Email</h2>
+            <form hx-post="/account/email" hx-target="#account-feedback" hx-swap="innerHTML" class="mt-2">
+                <fieldset class="fieldset">
+                    <legend class="fieldset-legend">New email</legend>
+                    <input type="email" name="email" placeholder="you@example.com" class="input w-full" value="{{.User.Email}}" required autocomplete="email" />
+                    <label class="label mt-2">Confirm with your current password</label>
+                    <input type="password" name="password" placeholder="Current password" class="input w-full" required autocomplete="current-password" />
+                    <p class="label">All other devices are signed out when your email changes.</p>
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-sm mt-2">Update Email</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card bg-base-200 shadow-sm mt-4">
+        <div class="card-body">
+            <h2 class="card-title text-lg">Change Password</h2>
+            <form hx-post="/account/password" hx-target="#account-feedback" hx-swap="innerHTML" class="mt-2">
+                <fieldset class="fieldset">
+                    <legend class="fieldset-legend">New password</legend>
+                    <input type="password" name="new_password" placeholder="At least 8 characters" class="input w-full" minlength="8" required autocomplete="new-password" />
+                    <label class="label mt-2">Confirm new password</label>
+                    <input type="password" name="new_password_confirm" placeholder="Repeat new password" class="input w-full" minlength="8" required autocomplete="new-password" />
+                    <label class="label mt-2">Confirm with your current password</label>
+                    <input type="password" name="password" placeholder="Current password" class="input w-full" required autocomplete="current-password" />
+                    <p class="label">All other devices are signed out when your password changes.</p>
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-sm mt-2">Update Password</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card bg-base-200 shadow-sm mt-4">
+        <div class="card-body">
+            <h2 class="card-title text-lg">Data &amp; Privacy</h2>
+            <p class="text-sm text-base-content/70">Download nothing, fear nothing: you can review every conversation on this site, and you can remove it all in one click.</p>
+            <div class="mt-2 flex gap-2">
+                <a href="/delete-data" class="btn btn-outline btn-error btn-sm">Delete account &amp; data</a>
+                <a href="/privacy" class="btn btn-ghost btn-sm">Privacy policy</a>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

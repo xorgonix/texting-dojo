@@ -1,13 +1,17 @@
-<div class="relative mt-3 rounded-2xl overflow-hidden border border-base-300 bg-base-200 p-6 text-center">
+<div class="relative mt-3 rounded-2xl overflow-hidden border border-base-300 bg-base-200 p-4 text-center animate-[gate-pop_.35s_ease-out]">
+    <style>@keyframes gate-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }</style>
     <div class="filter blur-md select-none opacity-40" aria-hidden="true">
-        <p>Tessa's Warmth: -2 | Irritation: +3</p>
-        <p>Private Perception: "This opener felt generic and forced."</p>
+        <p class="text-xs">Tessa's Warmth: -2 | Irritation: +3</p>
+        <p class="text-xs">Private Perception: "This opener felt generic."</p>
     </div>
-    <div class="absolute inset-0 flex flex-col items-center justify-center bg-base-300/90 p-6">
-        <h3 class="text-xl font-bold">You've Reached the End of Your Free Trial</h3>
-        <p class="mt-2 max-w-md text-sm text-base-content/70">
-            Tessa's warmth dropped by -2. Want to see why and unlock full debriefs for all 18 personas?
+    <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-base-300/95 p-4 backdrop-blur-sm">
+        <h3 class="text-base font-bold leading-snug">You've used all 3 free messages</h3>
+        <p class="text-xs text-base-content/70">
+            Tessa's warmth dropped 2 points and you never saw why. Full debriefs and 18 personas are waiting in the course.
         </p>
-        <a href="/course/dating" class="btn btn-primary mt-4">Enroll in The Modern Dating Playbook ($97)</a>
+        <a href="/course/dating" class="btn btn-primary btn-xs sm:btn-sm mt-2">Unlock the full debrief</a>
     </div>
 </div>
+<script>
+document.querySelectorAll('[data-demo-composer]').forEach(function (el) { el.remove(); });
+</script>

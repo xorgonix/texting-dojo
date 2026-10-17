@@ -19,9 +19,10 @@ type Client struct {
 	HTTPClient *http.Client
 }
 
-// PersonaReplyMaxTokens caps persona reply and coach generations high enough
-// to avoid finish_reason="length" truncation while bounding runaway output.
-const PersonaReplyMaxTokens = 300
+// CoachReplyMaxTokens caps coach hint and coach question generations high
+// enough to avoid finish_reason="length" truncation while bounding runaway
+// output.
+const CoachReplyMaxTokens = 300
 
 type ChatMessage struct {
 	Role    string `json:"role"`
@@ -163,9 +164,15 @@ type CallTelemetry struct {
 	CompletionTokens int
 }
 
-// ChatCompletionJSON parses a JSON payload with the default 2048-token cap.
+// DefaultJSONMaxTokens is the completion cap for JSON payloads that do not set
+// their own budget: memory extraction, debrief generation, and opening
+// messages. 2048 tokens fits their longest payloads with headroom for
+// reasoning models.
+const DefaultJSONMaxTokens = 2048
+
+// ChatCompletionJSON parses a JSON payload under the default token cap.
 func (c *Client) ChatCompletionJSON(messages []ChatMessage, temperature float64) (map[string]any, error) {
-	result, _, err := c.ChatCompletionJSONWithUsage(messages, temperature, 2048)
+	result, _, err := c.ChatCompletionJSONWithUsage(messages, temperature, DefaultJSONMaxTokens)
 	return result, err
 }
 
@@ -220,9 +227,8 @@ func (c *Client) ChatCompletionJSONWithUsage(messages []ChatMessage, temperature
 	return parsed, usage, err
 }
 
-// parseJSONObject accepts JSON returned either directly or inside one outer
-// Markdown code fence. Local models commonly add ```json despite being asked
-// for JSON only, so the fence must not make an otherwise valid response fail.
+// responsePreview truncates a raw response for debugging logs when the full
+// content would be too long to log.
 func responsePreview(content string, maxChars int) string {
 	content = strings.TrimSpace(content)
 	if len(content) <= maxChars {
@@ -231,6 +237,9 @@ func responsePreview(content string, maxChars int) string {
 	return content[:maxChars] + "…"
 }
 
+// parseJSONObject accepts JSON returned either directly or inside one outer
+// Markdown code fence. Local models commonly add ```json despite being asked
+// for JSON only, so the fence must not make an otherwise valid response fail.
 func parseJSONObject(content string) (map[string]any, error) {
 	normalized := strings.TrimSpace(content)
 	if strings.HasPrefix(normalized, "```") {
@@ -263,4 +272,3 @@ func parseJSONObject(content string) (map[string]any, error) {
 	}
 	return result, nil
 }
-

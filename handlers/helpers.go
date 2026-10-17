@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -200,12 +201,25 @@ func redirectOrHXRedirect(e *core.RequestEvent, url string) error {
 	return e.Redirect(http.StatusSeeOther, url)
 }
 
+// requestIsHTTPS reports whether the incoming request arrived over TLS,
+// either directly or behind an HTTPS-terminating reverse proxy.
+func requestIsHTTPS(e *core.RequestEvent) bool {
+	if e.Request.TLS != nil {
+		return true
+	}
+	if proto := e.Request.Header.Get("X-Forwarded-Proto"); strings.EqualFold(proto, "https") {
+		return true
+	}
+	return strings.Contains(strings.ToLower(e.Request.Header.Get("Forwarded")), "proto=https")
+}
+
 func setAuthCookie(e *core.RequestEvent, token string) {
 	cookie := &http.Cookie{
 		Name:     authCookieName,
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(e),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   7 * 24 * 60 * 60,
 	}
@@ -218,6 +232,7 @@ func clearAuthCookie(e *core.RequestEvent) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(e),
 		MaxAge:   -1,
 	}
 	e.SetCookie(cookie)

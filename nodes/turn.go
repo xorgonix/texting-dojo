@@ -157,9 +157,10 @@ func NewSaveUserMessageNode(app core.App) pf.Node {
 
 // NewProcessTurnNode performs the entire turn in ONE LLM call: state delta,
 // private perception, persona reply, and realistic delay_seconds (see
-// llm.BuildProcessTurnPrompt). It replaces the former two-call
-// AnalyzeUserMessage + GeneratePersonaReply pair. Every call records a
-// telemetry row into flow_runs.
+// llm.BuildProcessTurnPrompt). It delegates prompt building, execution, and
+// parsing to llm.PersonaEngine.ProcessTurnWithUsage — this node only supplies
+// the turn context, timing, and telemetry. Every call records a telemetry row
+// into flow_runs.
 func NewProcessTurnNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 	return pf.NewFuncNodeFull(
 		func(shared pf.Shared) (any, error) {
@@ -180,23 +181,20 @@ func NewProcessTurnNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 			})
 			state := input.State
 
-			systemPrompt := llm.BuildPersonaSystemPrompt(
-				state.Context.PersonaConfig,
-				state.Context.ScenarioName,
-				state.Context.ScenarioDesc,
-				state.Context.Objective,
-				state.Context.StartingCtx,
-				state.Context.Medium,
-			)
-			processPrompt := llm.BuildProcessTurnPrompt(state.Context.History, state.Content, state.Context.CurrentState)
-
-			messages := []llm.ChatMessage{
-				{Role: "system", Content: systemPrompt},
-				{Role: "user", Content: processPrompt},
+			ctx := llm.TurnContext{
+				Persona:      state.Context.PersonaConfig,
+				ScenarioName: state.Context.ScenarioName,
+				ScenarioDesc: state.Context.ScenarioDesc,
+				Objective:    state.Context.Objective,
+				StartingCtx:  state.Context.StartingCtx,
+				Medium:       state.Context.Medium,
+				State:        state.Context.CurrentState,
+				History:      state.Context.History,
+				UserMessage:  state.Content,
 			}
 
 			started := time.Now()
-			result, usage, err := engine.Client.ChatCompletionJSONWithUsage(messages, 0.7, llm.ProcessTurnMaxTokens)
+			result, usage, err := engine.ProcessTurnWithUsage(ctx)
 			durationMs := time.Since(started).Milliseconds()
 			recordFlowRun(app, recordFlowRunInput{
 				SessionID:  state.SessionID,
@@ -208,10 +206,10 @@ func NewProcessTurnNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 				Error:      err,
 			})
 			if err != nil {
-				return nil, fmt.Errorf("process turn failed: %w", err)
+				return nil, err
 			}
 
-			return llm.ParseProcessTurnResult(result, state.Context.CurrentState)
+			return result, nil
 		},
 		func(shared pf.Shared, prepRes, execRes any) (string, error) {
 			shared["process_turn_result"] = execRes.(*llm.PersonaResponse)
@@ -310,14 +308,14 @@ func NewSavePersonaReplyNode(app core.App) pf.Node {
 				return nil, fmt.Errorf("missing process_turn_result")
 			}
 			return struct {
-				State   TurnState
-				Result  *llm.PersonaResponse
+				State  TurnState
+				Result *llm.PersonaResponse
 			}{State: state, Result: result}, nil
 		},
 		func(prepRes any) (any, error) {
 			input := prepRes.(struct {
-				State   TurnState
-				Result  *llm.PersonaResponse
+				State  TurnState
+				Result *llm.PersonaResponse
 			})
 
 			record, err := SaveMessage(app, input.State.SessionID, "persona", input.State.PersonaMessageKind, input.Result.Reply)
@@ -481,7 +479,9 @@ func NewQueueMemoryUpdateNode(app core.App, engine *llm.PersonaEngine) pf.Node {
 		func(prepRes any) (any, error) {
 			state := prepRes.(TurnState)
 			go func() {
-				_ = RefreshMemories(app, engine, state.SessionID)
+				if err := RefreshMemories(app, engine, state.SessionID); err != nil {
+					app.Logger().Error("End-of-session memory refresh failed", "sessionId", state.SessionID, "error", err)
+				}
 			}()
 			return nil, nil
 		},

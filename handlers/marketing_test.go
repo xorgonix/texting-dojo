@@ -113,11 +113,12 @@ func TestLandingTemplateRendersMarketingSections(t *testing.T) {
 		t.Fatalf("renderTemplate(landing.html) error = %v", err)
 	}
 	for _, want := range []string{
-		"Stop Losing Matches to Bad Texting.",
-		"Try a Free 60-Second Drill",
+		"Stop losing matches to",
+		"Start the 60-second drill",
+		"mockup-phone",
 		"hx-post=\"/demo/turn\"",
 		"id=\"demo-chat\"",
-		"Real Reactions", "Zero Risk", "Instant Coaching",
+		"Real reactions", "Zero risk", "Instant coaching",
 		"The Modern Dating Playbook", "$97",
 		"Tessa", "Calls out generic texting",
 	} {
@@ -156,7 +157,7 @@ func TestDemoGatePartialRendersEnrollmentOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderFragment(demo_gate) error = %v", err)
 	}
-	for _, want := range []string{"blur-md", "/course/dating", "Free Trial"} {
+	for _, want := range []string{"blur-md", "/course/dating", "free messages", "demo-composer"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("demo gate partial missing %q", want)
 		}

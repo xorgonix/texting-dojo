@@ -64,8 +64,9 @@ about an hour for the full course of lessons. You don't need any prior experienc
 
 **Goal:** feel what a persona reaction looks like before committing to anything.
 
-1. On the landing page, scroll to **Try It Now: The Weak Opener Drill** — or click
-   the hero button **Try a Free 60-Second Drill**.
+1. The demo is right in the hero of the landing page, inside a live phone
+   mockup: Tessa shows as "Active now", a counter tracks your remaining free
+   turns, and her seeded message ("hey") is already waiting for your reply.
 2. The premise: Tessa received a boring opener from you. Recover the conversation.
 3. Type something better than "hey". For example:
 
@@ -74,8 +75,9 @@ about an hour for the full course of lessons. You don't need any prior experienc
 
 4. Watch Tessa's reply. She tests whether you're generic — specificity is how you
    pass. Keep going for up to three messages.
-5. After your third message you hit the free-trial gate: a blurred preview of her
-   state analysis ("Warmth: -2 | Irritation: +3") behind an enrollment invitation.
+5. After your third message the composer goes away and you hit the free-trial
+   gate: a blurred preview of her state analysis ("Warmth: -2 | Irritation: +3")
+   behind an enrollment invitation. Reload the page to retake the demo.
 
 **What just happened:** every message you sent was analyzed against hidden persona
 state (warmth, irritation, trust…), and Tessa's replies reflected those numbers.
@@ -345,6 +347,7 @@ Good hygiene to know about:
 | My Courses | `/course` | Enrolled users |
 | Privacy / Terms | `/privacy` · `/terms` | Public |
 | Delete account | `/delete-data` | Confirmation required |
+| Account settings | `/account` | Change email/password (needs current password) |
 | Help | `/help` | Always available |
 
 **Limits worth knowing**

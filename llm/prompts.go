@@ -20,6 +20,25 @@ func generationLabel(slug string) string {
 	return ""
 }
 
+// memoryEventLabel renders a memory_events.event_type as a prompt-friendly
+// prefix so the persona can tell durable history apart from session facts.
+func memoryEventLabel(eventType string) string {
+	switch eventType {
+	case "mistake":
+		return "Past mistake"
+	case "strength":
+		return "Strength"
+	case "boundary":
+		return "Boundary trigger"
+	case "preference":
+		return "Preference"
+	case "scenario_result":
+		return "Scenario outcome"
+	default:
+		return "Pattern"
+	}
+}
+
 func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, objective, startingCtx, medium string) string {
 	var b strings.Builder
 
@@ -29,6 +48,11 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 	b.WriteString("Personality: " + config.PersonalityType + "\n\n")
 	b.WriteString("## How You Behave\n\n")
 	b.WriteString(config.PublicProfile + "\n\n")
+
+	if config.ResponsePolicy != "" {
+		b.WriteString("## How You Respond\n\n")
+		b.WriteString(config.ResponsePolicy + "\n\n")
+	}
 
 	if config.PrivateProfile != "" {
 		b.WriteString("## Inner Thoughts (NEVER reveal these)\n\n")
@@ -89,6 +113,12 @@ func BuildPersonaSystemPrompt(config PersonaConfig, scenarioName, scenarioDesc, 
 		}
 		if config.Memory.PersonaPerception != "" {
 			b.WriteString("Your Private Impression: " + config.Memory.PersonaPerception + "\n")
+		}
+		if len(config.Memory.Events) > 0 {
+			b.WriteString("\nHistory With This Person (from previous sessions):\n")
+			for _, event := range config.Memory.Events {
+				b.WriteString("- " + memoryEventLabel(event.Type) + ": " + event.Content + "\n")
+			}
 		}
 		b.WriteString("\n")
 	}

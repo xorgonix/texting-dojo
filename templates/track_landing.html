@@ -107,7 +107,10 @@ function morphDemo() {
     return {
         t: 0,
         get label() { return this.t > 0.5 ? document.querySelector('[data-to-label]').textContent : document.querySelector('[data-from-label]').textContent; },
-        get meter() { const from = Number(document.querySelector('[data-meter-from]')?.value || 0); return 0; },
+        get meter() {
+            const from = Number("{{$v.Morph.FromMeter}}"), to = Number("{{$v.Morph.ToMeter}}");
+            return Math.round(from + (to - from) * this.t);
+        },
         get meterLabel() {
             const from = Number("{{$v.Morph.FromMeter}}"), to = Number("{{$v.Morph.ToMeter}}");
             return Math.round(from + (to - from) * this.t) + '%';
@@ -122,6 +125,5 @@ function morphDemo() {
         }
     }
 }
-document.addEventListener('alpine:init', () => {});
 </script>
 {{end}}

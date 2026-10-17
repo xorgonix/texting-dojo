@@ -1,12 +1,36 @@
 package handlers
 
 import (
-	"fmt"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
+
+	"texting-dojo/internal/security"
 
 	"github.com/pocketbase/pocketbase/core"
+	"golang.org/x/crypto/bcrypt"
 )
+
+var (
+	// authAttemptLimiter caps login attempts and registrations per client so
+	// the terminals stay slow for brute-force sweeps. Keyed by IP and (for
+	// logins) the targeted email so one bad actor cannot lock other people out.
+	authAttemptLimiter = security.NewRateLimiter(10, 15*time.Minute)
+	// signupLimiter additionally throttles account creation by IP alone.
+	signupLimiter = security.NewRateLimiter(5, time.Hour)
+)
+
+// clientIP extracts the host part of the request's RemoteAddr without trusting
+// forwarded headers.
+func clientIP(e *core.RequestEvent) string {
+	host, _, err := net.SplitHostPort(e.Request.RemoteAddr)
+	if err != nil {
+		return e.Request.RemoteAddr
+	}
+	return host
+}
 
 func renderAuthPage(e *core.RequestEvent, title, content, errMsg string) error {
 	return RenderPage(e, content+".html", &AuthPageView{
@@ -25,8 +49,15 @@ func loginHandler(app core.App) func(e *core.RequestEvent) error {
 		email := e.Request.FormValue("email")
 		password := e.Request.FormValue("password")
 
+		if !authAttemptLimiter.Allow("login\x00" + clientIP(e) + "\x00" + strings.ToLower(email)) {
+			return renderAuthPage(e, "Login", "login", "Too many login attempts. Please wait a few minutes and try again.")
+		}
+
 		records, err := app.FindRecordsByFilter("users", "email = {:email}", "", 1, 0, map[string]any{"email": email})
 		if err != nil || len(records) == 0 {
+			// Equalize timing with the found-user path (both end in one bcrypt
+			// operation) so a missing email is not faster than a wrong password.
+			_, _ = bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 			return renderAuthPage(e, "Login", "login", "Invalid email or password")
 		}
 
@@ -68,6 +99,10 @@ func registerPageHandler(e *core.RequestEvent) error {
 
 func registerHandler(app core.App) func(e *core.RequestEvent) error {
 	return func(e *core.RequestEvent) error {
+		if !authAttemptLimiter.Allow("register\x00"+clientIP(e)) || !signupLimiter.Allow(clientIP(e)) {
+			return renderAuthPage(e, "Register", "register", "Too many sign-up attempts. Please try again later.")
+		}
+
 		name := e.Request.FormValue("name")
 		email := e.Request.FormValue("email")
 		password := e.Request.FormValue("password")
@@ -96,13 +131,13 @@ func registerHandler(app core.App) func(e *core.RequestEvent) error {
 		record.SetEmail(email)
 		record.SetPassword(password)
 		record.SetVerified(true)
+
 		if ageRaw := strings.TrimSpace(e.Request.FormValue("age")); ageRaw != "" {
-			var age int
-			if _, err := fmt.Sscanf(ageRaw, "%d", &age); err == nil && age >= 13 && age <= 99 {
+			age, parseErr := strconv.Atoi(ageRaw)
+			if parseErr == nil && age >= 13 && age <= 99 {
 				record.Set("age", age)
 			}
 		}
-
 		if err := app.Save(record); err != nil {
 			app.Logger().Error("Registration save failed", "error", err, "email", email)
 			errStr := strings.ToLower(err.Error())

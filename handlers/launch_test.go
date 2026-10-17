@@ -20,7 +20,7 @@ func TestLaunchSurfacesRender(t *testing.T) {
 		want []string
 	}{
 		{file: "forgot_password.html", view: &StaticPageView{Title: "Reset Your Password", Content: "forgot_password"},
-			want: []string{"request-password-reset", "Send Reset Link"}},
+			want: []string{"does not send email", "/account"}},
 		{file: "privacy.html", view: &LegalPageView{Title: "Privacy Policy", Content: "privacy"},
 			want: []string{"never sold", "/delete-data"}},
 		{file: "terms.html", view: &LegalPageView{Title: "Terms of Service", Content: "terms"},

@@ -79,7 +79,7 @@ func seedScheduled(t *testing.T, app core.App, status string, dueOffset time.Dur
 	record.Set("message_type", "delayed_reply")
 	record.Set("status", status)
 	record.Set("scheduled_for", time.Now().UTC().Add(dueOffset).Format(time.RFC3339))
-	record.Set("content", "queued text for " + status)
+	record.Set("content", "queued text for "+status)
 	if err := app.Save(record); err != nil {
 		t.Fatalf("seed scheduled (%s): %v", status, err)
 	}
@@ -152,4 +152,3 @@ func TestSchedulerSourceHasNoAbandonSweeper(t *testing.T) {
 		}
 	}
 }
-

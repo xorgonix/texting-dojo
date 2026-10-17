@@ -15,13 +15,13 @@
 
                 <div id="demo-chat" class="min-h-56 space-y-2 mt-4" aria-live="polite"></div>
 
-                <form hx-post="{{.TurnURL}}" hx-target="#demo-chat" hx-swap="beforeend" hx-indicator="#demo-typing" hx-disabled-elt="find button" class="mt-4 flex gap-2" x-data="{ demoCount: 0 }" @htmx:after-request.camel.document="if ($event.detail.pathInfo && $event.detail.pathInfo.requestPath.includes('/turn') && $event.detail.successful) { demoCount = Math.min(demoCount + 1, 3); $nextTick(() => { const bar = document.getElementById('demo-meter'); if (bar) { bar.style.width = Math.min(20 + demoCount * 27, 95) + '%'; } }) }">
-                    <input type="text" name="message" autocomplete="off" placeholder="Type your best response…" aria-label="Demo message" class="input input-bordered input-sm min-w-0 flex-1" maxlength="500" required />
+                <form hx-post="{{.TurnURL}}" hx-target="#demo-chat" hx-swap="beforeend" hx-indicator="#demo-typing" hx-disabled-elt="find button" data-demo-composer class="mt-4 flex gap-2" x-data="{ demoCount: 0 }" @htmx:after-request.camel.document="if ($event.detail.pathInfo && $event.detail.pathInfo.requestPath.includes('/turn') && $event.detail.successful) { demoCount = Math.min(demoCount + 1, 3); $nextTick(() => { const bar = document.getElementById('demo-meter'); if (bar) { bar.style.width = Math.min(20 + demoCount * 27, 95) + '%'; } }) }">
+                    <input type="text" name="message" autocomplete="off" placeholder="Type your best response…" aria-label="Demo message" class="input input-sm min-w-0 flex-1" maxlength="500" required />
                     <button type="submit" class="btn btn-primary btn-sm">Send</button>
                 </form>
 
                 <div id="demo-typing" class="htmx-indicator mt-3">
-                    <div class="chat chat-start"><div class="chat-bubble chat-bubble-ghost"><span class="loading loading-dots loading-sm"></span></div></div>
+                    <div class="chat chat-start"><div class="chat-bubble"><span class="loading loading-dots loading-sm"></span></div></div>
                 </div>
             </div>
         </div>

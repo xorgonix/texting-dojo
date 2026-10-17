@@ -3,6 +3,7 @@ package nodes
 import (
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -74,6 +75,7 @@ func MaybeRefreshMemoriesAsync(app core.App, engine *llm.PersonaEngine, sessionI
 	}
 	go func() {
 		if err := RefreshMemories(app, engine, sessionId); err != nil {
+			app.Logger().Error("Mid-session memory refresh failed", "sessionId", sessionId, "turns", turns, "error", err)
 			debuglog.Printf("memory: mid-session refresh failed session_id=%s turns=%d error=%v", sessionId, turns, err)
 		}
 	}()
@@ -173,12 +175,31 @@ func createMemoryEvent(app core.App, sessionId, userId, personaId string, event 
 	content, _ := event["content"].(string)
 	importance, _ := event["importance"].(float64)
 
+	content = strings.TrimSpace(content)
+	if content == "" {
+		return
+	}
+
 	validTypes := map[string]bool{
 		"pattern": true, "preference": true, "mistake": true,
 		"strength": true, "boundary": true, "scenario_result": true,
 	}
 	if !validTypes[eventType] {
 		eventType = "pattern"
+	}
+	if importance < 1 {
+		importance = 5
+	}
+
+	// Dedupe: the refresh jobs re-read the full conversation every cadence,
+	// so identical active events would otherwise be re-inserted each time.
+	if existing, err := app.FindRecordsByFilter(
+		"memory_events",
+		"user = {:userId} && persona = {:personaId} && status = 'active' && content_md = {:content}",
+		"", 1, 0,
+		map[string]any{"userId": userId, "personaId": personaId, "content": content},
+	); err == nil && len(existing) > 0 {
+		return
 	}
 
 	col, _ := app.FindCollectionByNameOrId("memory_events")
@@ -192,7 +213,9 @@ func createMemoryEvent(app core.App, sessionId, userId, personaId string, event 
 	record.Set("confidence", 7)
 	record.Set("status", "active")
 
-	_ = app.Save(record)
+	if err := app.Save(record); err != nil {
+		app.Logger().Error("Failed to save memory event", "sessionId", sessionId, "error", err)
+	}
 }
 
 func UpdatePersonaUserMemory(app core.App, engine *llm.PersonaEngine, sessionId string) error {

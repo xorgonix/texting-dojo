@@ -15,8 +15,8 @@ func TestSessionSetupCardsWrapSafely(t *testing.T) {
 	}
 
 	out, err := renderTemplate("new_session.html", &NewSessionPageView{
-		Title:   "New Session",
-		Content: "new_session",
+		Title:     "New Session",
+		Content:   "new_session",
 		Scenarios: []ScenarioView{{Id: "s1", Name: "A very long scenario name that must wrap", Description: "Long description text that should wrap across lines instead of clipping."}},
 		PersonaGroups: []PersonaGroupView{{Key: "dating", Title: "Dating", Personas: []PersonaView{{
 			Id: "p1", Name: "Persona With A Long Name", BestFor: "Banter and energy", TextingHabit: "Fast replies",

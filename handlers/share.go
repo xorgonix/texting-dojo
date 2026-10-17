@@ -21,7 +21,7 @@ type ShareDialogView struct {
 func shareLinkFragment(token string) string {
 	return `<div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center" x-data="{ copied: false }">` +
 		`<input readonly value="/s/` + token + `" x-ref="shareurl" aria-label="Share link"` +
-		` class="input input-bordered input-sm flex-1 font-mono text-xs" />` +
+		` class="input input-sm flex-1 font-mono text-xs" />` +
 		`<button type="button" class="btn btn-sm btn-primary shrink-0" x-on:click="` +
 		`navigator.clipboard.writeText(window.location.origin + '/s/` + token + `').then(() => { copied = true; setTimeout(() => copied = false, 2000) })">` +
 		`<span x-text="copied ? 'Copied!' : 'Copy link'"></span></button></div>`

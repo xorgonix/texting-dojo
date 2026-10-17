@@ -106,11 +106,7 @@ func (s *Scheduler) processScheduledMessage(record *core.Record) {
 }
 
 func (s *Scheduler) markFailed(record *core.Record, reason string) {
+	s.app.Logger().Error("Scheduled persona reply could not be delivered", "scheduledMessageId", record.Id, "sessionId", record.GetString("session"), "reason", reason)
 	record.Set("status", "cancelled")
-	s.app.Save(record)
-}
-
-func (s *Scheduler) markExpired(record *core.Record, reason string) {
-	record.Set("status", "expired")
 	s.app.Save(record)
 }

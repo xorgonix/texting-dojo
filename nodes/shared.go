@@ -234,6 +234,11 @@ func BuildPracticeContext(app core.App, session *core.Record, persona *core.Reco
 
 	personaConfig := BuildPersonaConfig(persona, currentState)
 	personaConfig.Memory = LoadPersonaMemory(app, session)
+	if user, err := app.FindRecordById("users", session.GetString("user")); err == nil && user != nil {
+		if age := int(user.GetFloat("age")); age > 0 {
+			personaConfig.UserAge = age
+		}
+	}
 
 	return PracticeContext{
 		Session:       session,
@@ -290,9 +295,40 @@ func LoadPersonaMemory(app core.App, session *core.Record) *llm.PersonaMemory {
 				memory.PersonaPerception = strings.TrimSpace(r.GetString("summary_md"))
 			}
 		}
+
+		memory.Events = loadActiveMemoryEvents(app, session.GetString("user"), session.GetString("persona"))
 	}
 
 	return memory
+}
+
+// loadActiveMemoryEvents returns the most important durable events recorded
+// for this user+persona pair so previous-session lessons reach the prompt.
+func loadActiveMemoryEvents(app core.App, userId, personaId string) []llm.MemoryEvent {
+	const memoryEventLimit = 10
+	records, err := app.FindRecordsByFilter(
+		"memory_events",
+		"user = {:userId} && persona = {:personaId} && status = 'active'",
+		"-importance",
+		memoryEventLimit, 0,
+		map[string]any{"userId": userId, "personaId": personaId},
+	)
+	if err != nil {
+		return nil
+	}
+	events := make([]llm.MemoryEvent, 0, len(records))
+	for _, r := range records {
+		content := strings.TrimSpace(r.GetString("content_md"))
+		if content == "" {
+			continue
+		}
+		events = append(events, llm.MemoryEvent{
+			Type:       r.GetString("event_type"),
+			Content:    content,
+			Importance: r.GetInt("importance"),
+		})
+	}
+	return events
 }
 
 func ParseJSONStringSlice(raw string) []string {
@@ -421,64 +457,6 @@ func AnySliceToStringSlice(values []any) []string {
 func JSONStringSlice(values []string) string {
 	b, _ := json.Marshal(values)
 	return string(b)
-}
-
-func clamp(val, min, max float64) float64 {
-	if val < min {
-		return min
-	}
-	if val > max {
-		return max
-	}
-	return val
-}
-
-func ParseStateDelta(current llm.PersonaState, delta any) *llm.PersonaState {
-	state := current
-
-	deltaMap, ok := delta.(map[string]any)
-	if !ok {
-		return &state
-	}
-
-	if v, ok := deltaMap["engagement"].(float64); ok {
-		state.Engagement = clamp(state.Engagement+v, 0, 10)
-	}
-	if v, ok := deltaMap["trust"].(float64); ok {
-		state.Trust = clamp(state.Trust+v, 0, 10)
-	}
-	if v, ok := deltaMap["comfort"].(float64); ok {
-		state.Comfort = clamp(state.Comfort+v, 0, 10)
-	}
-	if v, ok := deltaMap["curiosity"].(float64); ok {
-		state.Curiosity = clamp(state.Curiosity+v, 0, 10)
-	}
-	if v, ok := deltaMap["respect"].(float64); ok {
-		state.Respect = clamp(state.Respect+v, 0, 10)
-	}
-	if v, ok := deltaMap["resistance"].(float64); ok {
-		state.Resistance = clamp(state.Resistance+v, 0, 10)
-	}
-	if v, ok := deltaMap["irritation"].(float64); ok {
-		state.Irritation = clamp(state.Irritation+v, 0, 10)
-	}
-	if v, ok := deltaMap["warmth"].(float64); ok {
-		state.Warmth = clamp(state.Warmth+v, 0, 10)
-	}
-	if v, ok := deltaMap["playfulness"].(float64); ok {
-		state.Playfulness = clamp(state.Playfulness+v, 0, 10)
-	}
-	if v, ok := deltaMap["pressure"].(float64); ok {
-		state.Pressure = clamp(state.Pressure+v, 0, 10)
-	}
-	if v, ok := deltaMap["perceived_neediness"].(float64); ok {
-		state.PerceivedNeediness = clamp(state.PerceivedNeediness+v, 0, 10)
-	}
-	if v, ok := deltaMap["momentum"].(float64); ok {
-		state.Momentum = clamp(state.Momentum+v, 0, 10)
-	}
-
-	return &state
 }
 
 func NormalizeSpace(s string) string {

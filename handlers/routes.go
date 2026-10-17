@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -24,6 +25,12 @@ func RegisterRoutes(app core.App, services *AppServices) {
 
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		e.Router.BindFunc(func(e *core.RequestEvent) error {
+			// Gate the PocketBase superuser dashboard to loopback clients: the
+			// server binds 0.0.0.0, so remote LAN machines get a plain 404
+			// instead of the powerful /_/ admin UI.
+			if strings.HasPrefix(e.Request.URL.Path, "/_/") && !isLoopbackRequest(e) {
+				return e.HTML(http.StatusNotFound, "Not found.")
+			}
 			started := time.Now()
 			isPollRequest := e.Request.Method == http.MethodGet && strings.HasSuffix(e.Request.URL.Path, "/poll")
 			if !isPollRequest {
@@ -133,6 +140,11 @@ func RegisterRoutes(app core.App, services *AppServices) {
 		// Public read-only shared dialogs (sent to friends)
 		e.Router.GET("/s/{token}", sharedDialogPageHandler(e.App))
 
+		// Account settings (change email / password)
+		e.Router.GET("/account", accountPageHandler(e.App))
+		e.Router.POST("/account/email", changeEmailHandler(e.App))
+		e.Router.POST("/account/password", changePasswordHandler(e.App))
+
 		// Course LMS
 		e.Router.GET("/course", courseOverviewHandler(e.App))
 		e.Router.POST("/api/webhooks/payment", paymentWebhookHandler(e.App, services.Config))
@@ -143,27 +155,19 @@ func RegisterRoutes(app core.App, services *AppServices) {
 	})
 }
 
-func buildConversationHistory(app core.App, sessionId string) ([]llm.ConversationMessage, error) {
-	records, err := app.FindRecordsByFilter(
-		"messages",
-		"session = {:sessionId}",
-		"sequence",
-		100, 0,
-		map[string]any{"sessionId": sessionId},
-	)
+// isLoopbackRequest reports whether the request came from the machine itself.
+func isLoopbackRequest(e *core.RequestEvent) bool {
+	host, _, err := net.SplitHostPort(e.Request.RemoteAddr)
 	if err != nil {
-		return nil, err
+		host = e.Request.RemoteAddr
 	}
-
-	var history []llm.ConversationMessage
-	for _, r := range records {
-		history = append(history, llm.ConversationMessage{
-			Role:    r.GetString("speaker"),
-			Content: r.GetString("content"),
-		})
-	}
-	return history, nil
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
+
+// parsePersonaState and stateToJSON live here because the handlers package's
+// tests exercise them; production code uses nodes.ParsePersonaState/nodes state
+// helpers.
 
 func parsePersonaState(stateJSON string) llm.PersonaState {
 	var state llm.PersonaState

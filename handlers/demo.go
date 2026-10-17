@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/security"
@@ -26,15 +27,15 @@ const (
 // and persona power it, which cookie isolates its progress, which partials
 // render its turns and conversion gate, and the gate's conversion copy.
 type DemoTrack struct {
-	Cookie         string
-	ScenarioSlug   string
-	PersonaSlug    string
-	TurnPartial    string
-	GatePartial    string
-	GateHeadline   string
-	GateSub        string
-	CTAURL         string
-	CTALabel       string
+	Cookie       string
+	ScenarioSlug string
+	PersonaSlug  string
+	TurnPartial  string
+	GatePartial  string
+	GateHeadline string
+	GateSub      string
+	CTAURL       string
+	CTALabel     string
 }
 
 var demoTracks = map[string]DemoTrack{
@@ -93,6 +94,20 @@ var demoTracks = map[string]DemoTrack{
 	},
 }
 
+// titleCase capitalizes the first letter of each word (replacement for the
+// deprecated strings.Title) — used for persona slug fallbacks like "tessa".
+func titleCase(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if i == 0 || s[i-1] == ' ' {
+			b.WriteByte(byte(unicode.ToUpper(rune(s[i]))))
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
 // demoSigningKey derives the demo cookie signing key from the users auth
 // collection token secret so cookies are invalidated if it is rotated.
 func demoSigningKey(app core.App) string {
@@ -140,8 +155,8 @@ func isDemoGateTurn(turnCount int) bool {
 }
 
 type DemoTurnView struct {
-	PersonaName string
-	UserContent string
+	PersonaName  string
+	UserContent  string
 	PersonaReply string
 }
 
@@ -172,7 +187,7 @@ func demoTurnHandler(app core.App, engine *llm.PersonaEngine, track DemoTrack) f
 		}
 		gating := isDemoGateTurn(state.TurnCount)
 
-		personaName := strings.Title(strings.ReplaceAll(track.PersonaSlug, "-", " "))
+		personaName := titleCase(strings.ReplaceAll(track.PersonaSlug, "-", " "))
 		if !gating {
 			scenario, err := app.FindFirstRecordByFilter("scenarios", "slug = {:slug} && status = 'active'", map[string]any{"slug": track.ScenarioSlug})
 			if err != nil {
@@ -197,7 +212,7 @@ func demoTurnHandler(app core.App, engine *llm.PersonaEngine, track DemoTrack) f
 				History:      state.History,
 				UserMessage:  content,
 			}
-			response, err := engine.ProcessUserMessage(ctx)
+			response, err := engine.ProcessTurn(ctx)
 			if err != nil {
 				app.Logger().Error("Demo turn failed", "error", err)
 				return e.HTML(http.StatusBadGateway, "<div class='alert alert-warning text-xs'>The coach couldn't answer right now. Try again in a moment!</div>")
@@ -275,51 +290,51 @@ func demoHostHandler(app core.App, trackID string) func(e *core.RequestEvent) er
 	hosts := map[string]DemoHostView{
 		"second-chapter": {
 			PersonaName: "Evelyn", Scenario: "Moving Off the App",
-			Goal:      "You matched with Evelyn (60s, vibrant & active). You've exchanged three friendly messages on the app. Your goal: move the conversation to direct text and suggest a casual coffee.",
-			TurnURL:   "/demo/second-chapter/turn",
-			CourseURL: "/course/second-chapter",
+			Goal:       "You matched with Evelyn (60s, vibrant & active). You've exchanged three friendly messages on the app. Your goal: move the conversation to direct text and suggest a casual coffee.",
+			TurnURL:    "/demo/second-chapter/turn",
+			CourseURL:  "/course/second-chapter",
 			MeterLabel: "Warmth & Comfort", AccentClass: "text-amber-400", MeterFrom: "from-amber-400", MeterTo: "to-emerald-400",
 		},
 		"modern-dating": {
 			PersonaName: "Zoe", Scenario: "Recovering from a Dry Reply",
-			Goal:      "You matched with Zoe (playful challenger, dry humor). You asked about her weekend and she sent back one word: \"fine\". Your goal: revive the thread without getting defensive or double-texting needy.",
-			TurnURL:   "/demo/modern-dating/turn",
-			CourseURL: "/course/modern-dating",
+			Goal:       "You matched with Zoe (playful challenger, dry humor). You asked about her weekend and she sent back one word: \"fine\". Your goal: revive the thread without getting defensive or double-texting needy.",
+			TurnURL:    "/demo/modern-dating/turn",
+			CourseURL:  "/course/modern-dating",
 			MeterLabel: "Momentum & Irritation", AccentClass: "text-indigo-400", MeterFrom: "from-amber-400", MeterTo: "to-indigo-500",
 		},
 		"business-communication": {
 			PersonaName: "Priya", Scenario: "Overcoming Price Resistance",
-			Goal:      "You're negotiating a proposal with Priya (Skeptic Reviewer, evidence-driven). She just texted: \"Your quote came in 30% higher than the other vendor. Why shouldn't we go with them?\" Your goal: reframe your value without discounting your rate.",
-			TurnURL:   "/demo/business-communication/turn",
-			CourseURL: "/course/business-communication",
+			Goal:       "You're negotiating a proposal with Priya (Skeptic Reviewer, evidence-driven). She just texted: \"Your quote came in 30% higher than the other vendor. Why shouldn't we go with them?\" Your goal: reframe your value without discounting your rate.",
+			TurnURL:    "/demo/business-communication/turn",
+			CourseURL:  "/course/business-communication",
 			MeterLabel: "Respect & Resistance", AccentClass: "text-sky-400", MeterFrom: "from-red-400", MeterTo: "to-emerald-400",
 		},
 		"de-escalation": {
 			PersonaName: "Richard", Scenario: "Defusing Emotional Bait",
-			Goal:      "A high-conflict co-parent texts: \"You're completely ignoring my input on the kids' schedule again. I guess my time doesn't matter to you at all.\" Your goal: provide the required logistics without taking the bait, defending yourself, or attacking back.",
-			TurnURL:   "/demo/de-escalation/turn",
-			CourseURL: "/course/de-escalation",
+			Goal:       "A high-conflict co-parent texts: \"You're completely ignoring my input on the kids' schedule again. I guess my time doesn't matter to you at all.\" Your goal: provide the required logistics without taking the bait, defending yourself, or attacking back.",
+			TurnURL:    "/demo/de-escalation/turn",
+			CourseURL:  "/course/de-escalation",
 			MeterLabel: "Peace & De-Escalation", AccentClass: "text-teal-400", MeterFrom: "from-red-400", MeterTo: "to-teal-400",
 		},
 		"boundaries": {
 			PersonaName: "Riley", Scenario: "Declining a Last-Minute Favor",
-			Goal:      "An overreaching friend texts: \"Hey! Are you free this Saturday to help me paint my apartment? It shouldn't take more than 5 hours!\" Your goal: refuse cleanly without making up an excuse or over-apologizing.",
-			TurnURL:   "/demo/boundaries/turn",
-			CourseURL: "/course/boundaries",
+			Goal:       "An overreaching friend texts: \"Hey! Are you free this Saturday to help me paint my apartment? It shouldn't take more than 5 hours!\" Your goal: refuse cleanly without making up an excuse or over-apologizing.",
+			TurnURL:    "/demo/boundaries/turn",
+			CourseURL:  "/course/boundaries",
 			MeterLabel: "Boundary Integrity & Respect", AccentClass: "text-emerald-400", MeterFrom: "from-amber-400", MeterTo: "to-emerald-500",
 		},
 		"cold-dm": {
 			PersonaName: "Marcus", Scenario: "Reaching Out to a High-Value Creator",
-			Goal:      "You want to reach out to Marcus (busy tech exec & creator, low patience for fluff). Your goal: send a cold DM that earns a reply without asking for a 30-minute call or sounding transactional.",
-			TurnURL:   "/demo/cold-dm/turn",
-			CourseURL: "/course/cold-dm",
+			Goal:       "You want to reach out to Marcus (busy tech exec & creator, low patience for fluff). Your goal: send a cold DM that earns a reply without asking for a 30-minute call or sounding transactional.",
+			TurnURL:    "/demo/cold-dm/turn",
+			CourseURL:  "/course/cold-dm",
 			MeterLabel: "Signal & Respect", AccentClass: "text-indigo-400", MeterFrom: "from-amber-400", MeterTo: "to-indigo-500",
 		},
 		"conversational-nuance": {
 			PersonaName: "Zoe", Scenario: "Decoding Playful Teasing",
-			Goal:      "A native-speaking peer texts: \"Wait, you've NEVER had a bagel before?! You're unhinged 😂\". Your goal: respond casually using light humor or banter — without getting defensive or explaining yourself formally.",
-			TurnURL:   "/demo/conversational-nuance/turn",
-			CourseURL: "/course/conversational-nuance",
+			Goal:       "A native-speaking peer texts: \"Wait, you've NEVER had a bagel before?! You're unhinged 😂\". Your goal: respond casually using light humor or banter — without getting defensive or explaining yourself formally.",
+			TurnURL:    "/demo/conversational-nuance/turn",
+			CourseURL:  "/course/conversational-nuance",
 			MeterLabel: "Tone Naturalness & Rapport", AccentClass: "text-indigo-400", MeterFrom: "from-amber-400", MeterTo: "to-indigo-500",
 		},
 	}[trackID]

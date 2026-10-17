@@ -112,4 +112,3 @@ func TestDeliverScheduledReplyCancelsWhenSessionInactive(t *testing.T) {
 		t.Errorf("scheduled status = %q, want cancelled", scheduled.GetString("status"))
 	}
 }
-

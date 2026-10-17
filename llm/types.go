@@ -19,25 +19,35 @@ type PersonaState struct {
 // persona's texted reply plus its private internal analysis, produced by a
 // single LLM call (see BuildProcessTurnPrompt).
 type PersonaResponse struct {
-	Reply       string       `json:"reply"`
-	NewState    PersonaState `json:"new_state"`
-	Perception  string       `json:"perception"`
-	PrivateNote string       `json:"private_note"`
-	DelaySeconds int         `json:"delay_seconds"`
+	Reply        string       `json:"reply"`
+	NewState     PersonaState `json:"new_state"`
+	Perception   string       `json:"perception"`
+	PrivateNote  string       `json:"private_note"`
+	DelaySeconds int          `json:"delay_seconds"`
+}
+
+// MemoryEvent is one durable fact the persona remembers across sessions,
+// persisted in the memory_events collection and played back into prompts.
+type MemoryEvent struct {
+	Type       string `json:"type"`
+	Content    string `json:"content"`
+	Importance int    `json:"importance"`
 }
 
 type PersonaMemory struct {
-	KnownFacts        []string `json:"known_facts"`
-	OpenLoops         []string `json:"open_loops"`
-	ObservedPatterns  []string `json:"observed_patterns"`
-	PersonaPerception string   `json:"persona_perception"`
+	KnownFacts        []string      `json:"known_facts"`
+	OpenLoops         []string      `json:"open_loops"`
+	ObservedPatterns  []string      `json:"observed_patterns"`
+	PersonaPerception string        `json:"persona_perception"`
+	Events            []MemoryEvent `json:"events"`
 }
 
 func (m *PersonaMemory) HasContent() bool {
 	if m == nil {
 		return false
 	}
-	return len(m.KnownFacts) > 0 || len(m.OpenLoops) > 0 || len(m.ObservedPatterns) > 0 || m.PersonaPerception != ""
+	return len(m.KnownFacts) > 0 || len(m.OpenLoops) > 0 || len(m.ObservedPatterns) > 0 ||
+		m.PersonaPerception != "" || len(m.Events) > 0
 }
 
 type PersonaConfig struct {

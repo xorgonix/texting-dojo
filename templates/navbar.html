@@ -44,9 +44,10 @@
             <details class="dropdown dropdown-end">
                 <summary class="btn btn-ghost btn-square btn-sm" aria-label="Account menu"><i data-lucide="user-round" class="size-4"></i></summary>
                 <ul class="dropdown-content menu z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-                    <li class="menu-title break-all"><span>{{.User.Email}}</span></li>
-                    <li><a href="/delete-data">Account settings</a></li>
-                    <li><a href="/logout">Log out</a></li>
+                    <li class="menu-title break-all"><span id="nav-email">{{.User.Email}}</span></li>
+                    <li><a href="/account"><i data-lucide="user-round-cog" class="size-4"></i> Account settings</a></li>
+                    <li><a href="/delete-data"><i data-lucide="trash-2" class="size-4"></i> Delete account &amp; data</a></li>
+                    <li class="border-t border-base-300"><a href="/logout"><i data-lucide="log-out" class="size-4"></i> Log out</a></li>
                 </ul>
             </details>
             <a id="new-session-nav" href="/session/new" class="btn btn-primary btn-sm">New practice</a>
@@ -114,6 +115,7 @@
                 <button type="button" data-theme-set="cozy"     class="btn btn-ghost btn-sm justify-start">Cozy</button>
             </div>
             <div class="mt-2 border-t border-base-300 pt-3 text-sm text-base-content/60">{{.User.Email}}</div>
+            <a href="/account" class="btn btn-ghost justify-start">Account settings</a>
             <a href="/logout" class="btn btn-ghost justify-start">Log out</a>
         </div>
         {{else}}
