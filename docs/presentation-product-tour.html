@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texting with Intention — Product Tour</title>
+    <meta name="description" content="Everything you can do in Texting with Intention: the live demo, drills, the coach, debriefs, persona memory, and your library.">
+    <link rel="stylesheet" href="./reveal/reveal.css">
+    <link rel="stylesheet" href="./reveal/theme-black.css">
+    <link rel="stylesheet" href="./fonts/fonts.css">
+    <style>
+        :root {
+            --ink: #eef0ff;
+            --muted: #a7abc4;
+            --primary: #8f9cff;
+            --primary-deep: #4f6df5;
+            --secondary: #ff8360;
+            --success: #4ade80;
+            --panel: #191932;
+            --panel-2: #202043;
+            --line: #34345e;
+        }
+        .reveal { font-family: Inter, sans-serif; background: radial-gradient(1200px 800px at 80% -10%, #26264d 0%, #12122a 55%) fixed; }
+        section { color: var(--ink) !important; }
+        section h1, section h2, section h3 { font-family: Fraunces, serif; color: #fff !important; font-weight: 700; }
+        section h2 { font-size: 2rem !important; line-height: 1.2; }
+        p, li { color: var(--ink) !important; font-size: 1.15rem !important; line-height: 1.55; }
+        .sub { color: var(--muted) !important; }
+        em.hl, strong.hl { color: var(--primary) !important; font-style: normal; }
+        .card { background: var(--panel) !important; border: 1px solid var(--line); border-radius: 1rem; padding: 14px 18px; margin: 8px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .chip { display: inline-block; border-radius: 999px; padding: 6px 16px; font-size: 0.95rem !important; font-weight: 600; margin: 4px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink) !important; }
+        .chip-primary { background: var(--primary-deep); border-color: transparent; color: #fff !important; }
+        .chip-warm { background: var(--secondary); border-color: transparent; color: #2a0f05 !important; }
+        .chip-good { background: var(--success); border-color: transparent; color: #052e13 !important; }
+        .stat { text-align: center; }
+        .stat .num { font-family: Fraunces, serif; font-size: 2.6rem; font-weight: 700; color: #fff; line-height: 1.05; }
+        .stat .lbl { font-size: 0.95rem !important; color: var(--muted) !important; text-transform: uppercase; letter-spacing: 0.08em; }
+        .bar { height: 14px; border-radius: 999px; background: var(--panel-2); width: 60%; overflow: hidden; border: 1px solid var(--line); }
+        .bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--secondary), var(--primary)); }
+        /* phone mockup */
+        .phone { width: 320px; border-radius: 2.4rem; border: 6px solid #4a4a80; background: #17172e; overflow: hidden; margin: 0 auto; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+        .phone .head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #20204a; }
+        .phone .head .av { width: 34px; height: 34px; border-radius: 999px; background: var(--primary-deep); color: #fff; font-weight: 700; display: grid; place-items: center; }
+        .phone .head .nm { font-weight: 700; font-size: 1.05rem; color: #fff; }
+        .phone .head .st { display: flex; align-items: center; gap: 6px; color: #6ee7a0; font-size: 0.8rem !important; }
+        .phone .body { padding: 12px; min-height: 240px; display: flex; flex-direction: column; gap: 10px; }
+        .bubble { max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 1rem !important; line-height: 1.4; }
+        .b-left { background: #2a2a52; border-bottom-left-radius: 4px; align-self: flex-start; }
+        .b-right { background: var(--primary-deep); border-bottom-right-radius: 4px; align-self: flex-end; color: #fff !important; }
+        .dots span { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 999px; background: #8b8bd4; animation: hop 1.2s infinite; }
+        .dots span:nth-child(2) { animation-delay: 0.15s; }
+        .dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+        /* animated underline for the title */
+        .squig { position: relative; white-space: nowrap; }
+        .squig::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--secondary), var(--primary-deep)); transform: scaleX(0); transform-origin: left; animation: draw 1.1s ease-out .4s forwards; }
+        @keyframes draw { to { transform: scaleX(1); } }
+        .step-N, .step-c { font-family: Fraunces, serif; font-size: 5rem; line-height: 1; color: #2c2c58; font-weight: 700; }
+        .center { text-align: center; }
+        .footnote { font-size: 0.85rem !important; color: #6f74a0 !important; }
+        pre.snippet { background: #10101f; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; text-align: left; }
+        code { color: #a5c9ff !important; font-size: 1rem !important; }
+        .kbd { border: 1px solid var(--line); background: #10101f; border-radius: 6px; padding: 2px 10px; font-family: monospace; font-size: .95rem; }
+        .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+        .vs .mid { font-size: 2.4rem; color: #55558f; font-family: Fraunces, serif; }
+        table.nice { border-collapse: collapse; width: 100%; font-size: 1.05rem !important; }
+        table.nice td, table.nice th { padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--ink) !important; text-align: left; }
+        table.nice th { color: var(--muted) !important; font-size: 0.9rem !important; text-transform: uppercase; letter-spacing: .06em; }
+    </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+    <!-- 1 · Title -->
+    <section>
+        <h1 style="font-size:3rem;">Texting with <span class="squig">Intention</span></h1>
+        <p style="font-size:1.5rem; color:#aab; margin-top:1.2em;">Practice before you hit send.</p>
+        <p class="sub fragment fade-up" style="margin-top:2em;">A tour of everything you can do — from the free drill to your coaching library.</p>
+        <p class="footnote fragment fade-in" style="margin-top:2.5em;">← → to navigate · <span class="kbd">Esc</span> for slide overview</p>
+    </section>
+
+    <!-- 2 · What this is -->
+    <section>
+        <h2>It's a rehearsal space, not a chatbot</h2>
+        <div class="grid3 fragment fade-up" style="margin-top:1.2em;">
+            <div class="card stat"><div class="num">Text</div><div class="lbl">like you really would</div></div>
+            <div class="card stat"><div class="num">React</div><div class="lbl">personas with moods &amp; memory</div></div>
+            <div class="card stat"><div class="num">Improve</div><div class="lbl">coaching debrief after every session</div></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.4em;">Every persona tracks <strong class="hl">hidden state</strong> — warmth, trust, patience, momentum — and every message moves the needle.</p>
+    </section>
+
+    <!-- 3 · The free demo (phone) -->
+    <section data-transition="fade">
+        <h2>You can try it before any signup</h2>
+        <div style="display:grid; grid-template-columns: 1fr 360px; gap:26px; align-items:center;">
+            <div>
+                <p class="fragment fade-up">The home page hero is a <strong>working phone mockup</strong> — the real simulator.</p>
+                <ul class="fragment fade-up" style="margin-top:.6em;">
+                    <li>Three free messages with <em class="hl">Tessa</em> recovering a “hey” opener</li>
+                    <li>A <strong>turns-left</strong> counter keeps score</li>
+                    <li>Progress lives only in a browser cookie — retake anytime by reloading</li>
+                </ul>
+                <p class="footnote fragment fade-up" style="margin-top:1em;">Seven more free drills wait at the bottom of the page — dating, workplace, de-escalation.</p>
+            </div>
+            <div class="phone fragment zoom-in">
+                <div class="head">
+                    <div class="av">T</div>
+                    <div><div class="nm">Tessa</div><div class="st"><span style="width:8px;height:8px;border-radius:99px;background:#6ee7a0;"></span> Active now</div></div>
+                </div>
+                <div class="body">
+                    <div class="bubble b-left">hey 👋</div>
+                    <div class="bubble b-right fragment fade-up">hey — your profile mentioned rock climbing. What's the tallest wall you've actually climbed?</div>
+                    <div class="bubble b-left fragment fade-up">okay that's a better question. V10, last summer 🧗‍♀️</div>
+                    <div class="bubble b-left fragment fade-up"><span class="dots"><span></span><span></span><span></span></span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 · Your dashboard -->
+    <section>
+        <h2>Your dashboard keeps the score</h2>
+        <div class="grid4 fragment fade-up" style="margin-top:1em;">
+            <div class="card stat"><div class="num">Sessions</div><div class="lbl">every practice logged</div></div>
+            <div class="card stat"><div class="num">Completed</div><div class="lbl">finished conversations</div></div>
+            <div class="card stat"><div class="num">Completion</div><div class="lbl">rate as a %</div></div>
+            <div class="card stat"><div class="num">Feedback</div><div class="lbl">sessions with a debrief</div></div>
+        </div>
+        <ul class="fragment fade-in" style="margin-top:1em;">
+            <li>An <strong class="hl">In progress</strong> banner puts your live conversation one click away</li>
+            <li>Archived sessions stay recoverable — nothing vanishes</li>
+            <li>Skill progression bars show where practice is paying off</li>
+        </ul>
+    </section>
+
+    <!-- 5 · Starting a drill -->
+    <section>
+        <h2>Start a drill in three choices</h2>
+        <div class="grid3 fragment fade-up" style="margin-top:1em;">
+            <div class="card"><h3 style="font-size:1.3rem;">Scenario</h3><p class="sub">The situation — from “recover a dry reply” to “set a boundary”.</p></div>
+            <div class="card"><h3 style="font-size:1.3rem;">Persona</h3><p class="sub">Who you're texting — each with a distinct style you'll learn to handle.</p></div>
+            <div class="card"><h3 style="font-size:1.3rem;">Mode</h3><p class="sub">Simulation or Training (more in a moment).</p></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.2em;">.Course lessons deep-link straight into a pre-filled drill — <code>/session/new?scenario=…&persona=…</code></p>
+    </section>
+
+    <!-- 6 · The chat -->
+    <section data-transition="fade">
+        <h2>The chat room feels like texting</h2>
+        <div class="grid2" style="margin-top:1em;">
+            <div>
+                <ul>
+                    <li class="fragment fade-up">Sending is instant — you get an <strong>optimistic bubble</strong> the moment you hit Enter</li>
+                    <li class="fragment fade-up">See a <strong>typing indicator</strong> while the persona thinks</li>
+                    <li class="fragment fade-up"><em class="hl">Delayed follow-ups</em>: personas can reach out again minutes later — polls fetch them automatically</li>
+                    <li class="fragment fade-up">Soft sound chimes (mutable!) for sent / received</li>
+                </ul>
+            </div>
+            <div class="phone fragment zoom-in">
+                <div class="head">
+                    <div class="av">Z</div>
+                    <div><div class="nm">Zoe</div></div>
+                </div>
+                <div class="body">
+                    <div class="bubble b-left">fine</div>
+                    <div class="bubble b-right fragment fade-up">that “fine” is doing a lot of work in it 😅 how was the weekend — actually</div>
+                    <div class="bubble b-left fragment fade-up">you're on to me lol. eventful. tell you later.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7 · Two modes -->
+    <section>
+        <h2>Two ways to practice</h2>
+        <div class="vs fragment fade-up" style="margin-top:1.2em;">
+            <div class="card">
+                <h3 style="font-size:1.35rem;">Simulation</h3>
+                <p class="sub">A natural, uninterrupted conversation. Feedback arrives in the debrief — like a real rehearsal.</p>
+                <span class="chip chip-good" style="margin-top:8px;">Free flight</span>
+            </div>
+            <div class="mid">or</div>
+            <div class="card">
+                <h3 style="font-size:1.35rem;">Training</h3>
+                <p class="sub">Same conversation, but inline <strong>Coach Notes</strong> appear when something clearly hurt it — neediness, pressure, irritation.</p>
+                <span class="chip chip-primary" style="margin-top:8px;">Guided</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8 · Coach -->
+    <section data-transition="fade">
+        <h2>A coach is sitting behind the bench</h2>
+        <div class="grid2 fragment fade-up">
+            <div class="card">
+                <span class="chip chip-warm">💡 Ask Coach</span>
+                <p style="margin-top:6px;">One-tap tactical nudge — <em>direction only, never a script</em>. Hints join the transcript.</p>
+            </div>
+            <div class="card">
+                <span class="chip chip-primary">Ask anything</span>
+                <p style="margin-top:6px;">“Am I coming on too strong?” “What do I do with her dry one-word reply?” — answered in the context of your live conversation.</p>
+            </div>
+        </div>
+        <p class="sub fragment fade-in" style="margin-top:1.2em;">Coaching exists in both modes, before and after the session ends.</p>
+    </section>
+
+    <!-- 9 · Personas -->
+    <section>
+        <h2>Three rosters of personas</h2>
+        <table class="nice fragment fade-in" style="margin-top:.8em;">
+            <tr><th>Roster</th><th>Who</th><th>Trains</th></tr>
+            <tr><td><strong>Dating</strong></td><td>Emma · Lena · Zoe · Riley · Maya · Nora · Tessa · Brooke</td><td>Warmth, momentum, mixed signals</td></tr>
+            <tr><td><strong>Review Board</strong></td><td>Asha · Priya · Becca · Dana · Morgan</td><td>Evidence, clarity, handling skepticism</td></tr>
+            <tr><td><strong>Editors</strong></td><td>Developmental · Line · Copy</td><td>Getting feedback, talking craft</td></tr>
+        </table>
+        <p class="footnote fragment fade-up" style="margin-top:.8em;">Hover any persona card to preview their voice (“ok but who texts 'hey' in 2026”).</p>
+    </section>
+
+    <!-- 10 · Memory -->
+    <section data-transition="fade">
+        <h2>They remember you</h2>
+        <p class="fragment fade-up">As you talk, personas quietly collect:</p>
+        <div class="grid3 fragment fade-up">
+            <div class="card"><h3 style="font-size:1.2rem;">Facts</h3><p class="sub">“Climbs V10”, “ghosted her sister's wedding”</p></div>
+            <div class="card"><h3 style="font-size:1.2rem;">Open loops</h3><p class="sub">The story you promised to “tell later”</p></div>
+            <div class="card"><h3 style="font-size:1.2rem;">Impressions</h3><p class="sub">Private scores and the reasoning behind them</p></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.2em;">Next session with the same persona greeted you like <strong>someone it already knows</strong> — because it does.</p>
+    </section>
+
+    <!-- 11 · Debrief -->
+    <section>
+        <h2>Every session ends with a debrief</h2>
+        <div class="grid2 fragment fade-up" style="margin-top:.8em;">
+            <div>
+                <ul>
+                    <li><strong class="hl">Overall result</strong> — success / partial / needs work</li>
+                    <li><strong class="hl">Coach summary</strong> — what actually happened</li>
+                    <li><strong class="hl">Persona's perspective</strong> — how you were perceived</li>
+                    <li><strong class="hl">Strengths &amp; fixes</strong> — concrete, specific</li>
+                    <li><strong class="hl">Next drill</strong> — a recommended replay</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3 style="font-size:1.2rem;">Transcript Audit</h3>
+                <p class="sub">Replay the whole conversation — with the persona's <strong>💭 secretly thinking</strong> notes beside each message.</p>
+                <p class="footnote" style="margin-top:8px;">“That's when I decided to pull back.”</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 12 · Library -->
+    <section data-transition="fade">
+        <h2>Your library, built over time</h2>
+        <div class="grid3 fragment fade-up" style="margin-top:1em;">
+            <div class="card"><h3 style="font-size:1.25rem;">People</h3><p class="sub">Every persona you've practiced with, grouped — see progress per person.</p></div>
+            <div class="card"><h3 style="font-size:1.25rem;">Debriefs</h3><p class="sub">All coaching reports, one place. Replay any drill from its report.</p></div>
+            <div class="card"><h3 style="font-size:1.25rem;">Archive</h3><p class="sub">Park conversations you're done with — restore or permanently delete.</p></div>
+        </div>
+    </section>
+
+    <!-- 13 · Account -->
+    <section>
+        <h2>Your account stays yours</h2>
+        <div class="grid2 fragment fade-up" style="margin-top:.8em;">
+            <div class="card">
+                <h3 style="font-size:1.25rem;">Account settings</h3>
+                <p class="sub">Change your email or password — both verified with your current password. Changing either signs out every other device.</p>
+            </div>
+            <div class="card">
+                <h3 style="font-size:1.25rem;">Delete everything</h3>
+                <p class="sub">One click purges sessions, messages, debriefs, memories and your account — permanently, no grace period.</p>
+            </div>
+        </div>
+        <p class="footnote fragment fade-in" style="margin-top:1em;">No email recovery exists — keep your password safe. /account · /delete-data</p>
+    </section>
+
+    <!-- 14 · Personalize -->
+    <section data-transition="fade">
+        <h2>Small comforts</h2>
+        <div class="grid4 fragment fade-up" style="margin-top:1em;">
+            <div class="card"><h3 style="font-size:1.15rem;">4 themes</h3><p class="sub">Light, slate, midnight, cozy — or follow your OS</p></div>
+            <div class="card"><h3 style="font-size:1.15rem;">Phone-ready</h3><p class="sub">The whole app fits a phone screen</p></div>
+            <div class="card"><h3 style="font-size:1.15rem;">Mute</h3><p class="sub">Sound chimes, persistent toggle</p></div>
+            <div class="card"><h3 style="font-size:1.15rem;">Fair use</h3><p class="sub">30 replies per hour keeps the shared server healthy</p></div>
+        </div>
+    </section>
+
+    <!-- 15 · Close -->
+    <section>
+        <h1 style="font-size:2.6rem;">Go lose a message that <span class="squig">doesn't count</span></h1>
+        <p style="font-size:1.4rem; color:#aab; margin-top:1em;">Every mistake in here is free. Try to burn through them.</p>
+        <div class="fragment fade-up" style="margin-top:1.6em;">
+            <span class="chip chip-primary">Home → the live demo</span>
+            <span class="chip">Dashboard → new practice</span>
+            <span class="chip chip-warm">Debrief → replay the drill</span>
+        </div>
+        <p class="footnote fragment fade-in" style="margin-top:2.5em;">Questions? Help lives at <code>/help</code> — even logged out.</p>
+    </section>
+
+</div>
+</div>
+<script src="./reveal/reveal.js"></script>
+<script>
+    Reveal.initialize({
+        hash: true,
+        transition: 'slide',
+        transitionSpeed: 'default',
+        navigationMode: 'linear',
+        width: 1400,
+        height: 900,
+        margin: 0.06,
+    });
+</script>
+</body>
+</html>

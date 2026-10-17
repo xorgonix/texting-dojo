@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texting with Intention — Investor Briefing</title>
+    <meta name="description" content="A reveal.js pitch deck: the rehearsal space for the conversations that matter — product mechanics, tech, revenue model, and roadmap.">
+    <link rel="stylesheet" href="./reveal/reveal.css">
+    <link rel="stylesheet" href="./reveal/theme-black.css">
+    <link rel="stylesheet" href="./fonts/fonts.css">
+    <style>
+        :root {
+            --ink: #eef0ff; --muted: #a7abc4;
+            --primary: #8f9cff; --primary-deep: #4f6df5;
+            --gold: #ffcf70; --pink: #ff8360; --green: #4ade80;
+            --panel: #191932; --panel-2: #202043; --line: #34345e;
+        }
+        .reveal { font-family: Inter, sans-serif; background: radial-gradient(1200px 800px at 15% -10%, #26264d 0%, #12122a 55%) fixed; }
+        section { color: var(--ink) !important; }
+        section h1, section h2, section h3 { font-family: Fraunces, serif; color: #fff !important; font-weight: 700; }
+        section h2 { font-size: 2rem !important; }
+        p, li { color: var(--ink) !important; font-size: 1.15rem !important; line-height: 1.55; }
+        .sub { color: var(--muted) !important; }
+        .coin, strong.hl, em.hl { color: var(--gold) !important; font-style: normal; }
+        .card { background: var(--panel) !important; border: 1px solid var(--line); border-radius: 1rem; padding: 14px 18px; margin: 8px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .chip { display: inline-block; border-radius: 999px; padding: 6px 16px; font-size: 0.95rem !important; font-weight: 600; margin: 4px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink) !important; }
+        .chip-gold { background: var(--gold); border-color: transparent; color: #3d2c00 !important; }
+        .chip-green { background: var(--green); border-color: transparent; color: #052e13 !important; }
+        .chip-pink { background: var(--pink); border-color: transparent; color: #2a0f05 !important; }
+        .stat { text-align: center; }
+        .stat .num { font-family: Fraunces, serif; font-size: 2.7rem; font-weight: 700; color: #fff; line-height: 1.05; }
+        .stat .lbl { font-size: 0.92rem !important; color: var(--muted) !important; text-transform: uppercase; letter-spacing: 0.08em; }
+        .bars { width: 100%; margin-top: 6px; }
+        .bars .row { display: grid; grid-template-columns: 150px 1fr 44px; gap: 10px; align-items: center; margin: 9px 0; font-size: 1rem !important; }
+        .bars .track { height: 15px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+        .bars .fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--primary-deep)); transition: width .8s ease; }
+        .bars.low .fill { width: 18%; }
+        .arrow-updown { font-size: 2rem; color: var(--gold); }
+        .flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .flow .node { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; font-size: 1.05rem !important; }
+        .flow .arr { color: var(--gold); font-size: 1.5rem; }
+        .center { text-align: center; }
+        .footnote { font-size: 0.85rem !important; color: #6f74a0 !important; }
+        .pricecard { text-align: center; }
+        .pricecard .amount { font-family: Fraunces, serif; font-size: 3.4rem; font-weight: 700; color: var(--gold); }
+        table.nice { border-collapse: collapse; width: 100%; font-size: 1.05rem !important; }
+        table.nice td, table.nice th { padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--ink) !important; text-align: left; }
+        table.nice th { color: var(--muted) !important; font-size: 0.9rem !important; text-transform: uppercase; letter-spacing: .06em; }
+    </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+    <!-- 1 · Title -->
+    <section>
+        <h1 style="font-size:3rem; line-height:1.15;">Texting with<br><span style="color:var(--gold);">Intention</span></h1>
+        <p style="font-size:1.5rem; color:#aab; margin-top:1em;">The rehearsal space for the conversations that matter.</p>
+        <p class="footnote fragment fade-in" style="margin-top:2.6em;">Investor briefing · slides use fragments; walk them with →</p>
+    </section>
+
+    <!-- 2 · The problem -->
+    <section data-transition="fade">
+        <h2>Texting is where the game is played</h2>
+        <p class="fragment fade-up">Dating, job offers, client inroads, co-parenting — <strong class="hl">decided in text threads</strong> before anyone meets.</p>
+        <div class="grid3 fragment fade-up" style="margin-top:1.2em;">
+            <div class="card stat"><div class="num">Silent</div><div class="lbl">feedback loop</div></div>
+            <div class="card stat"><div class="num">One shot</div><div class="lbl">the first message</div></div>
+            <div class="card stat"><div class="num">Zero</div><div class="lbl">practice arenas existed</div></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.4em;">Cost: matches that go cold, offers never escalated, relationships that end badly — all unforced errors, never rehearsed.</p>
+    </section>
+
+    <!-- 3 · What we built -->
+    <section data-transition="fade">
+        <h2>Rehearsal, not screenwriting</h2>
+        <div class="flow fragment fade-up" style="margin-top:1em;">
+            <div class="node">Live drill</div><div class="arr">→</div>
+            <div class="node">Persona reacts like a real person</div><div class="arr">→</div>
+            <div class="node">Coach + debrief</div><div class="arr">→</div>
+            <div class="node">Skill compounds</div>
+        </div>
+        <ul class="fragment fade-up" style="margin-top:1.4em;">
+            <li>Personas have <strong class="hl">hidden state machines</strong> — warmth, trust, patience, momentum — moved by every message</li>
+            <li><strong class="hl">Memory</strong>: they collect facts, open loops and impressions across sessions</li>
+            <li><strong class="hl">Delayed follow-ups</strong>: they reach out again on their own schedule</li>
+        </ul>
+    </section>
+
+    <!-- 4 · The state machine (animated bars) -->
+    <section data-auto-animate>
+        <h2>You can't fake it — the numbers are watching</h2>
+        <div class="card fragment fade-up" style="margin: 0.6em auto; width: 60%;">
+            <p class="sub">Mya's state after a needy double-text</p>
+            <div class="bars low" data-bars>
+                <div class="row"><span>Engagement</span><div class="track"><i class="fill" style="width:18%"></i></div><span>2</span></div>
+                <div class="row"><span>Trust</span><div class="track"><i class="fill" style="width:24%"></i></div><span>3</span></div>
+                <div class="row"><span>Irritation</span><div class="track"><i class="fill" style="width:70%; background: linear-gradient(90deg,#b2534f,#ff8360);"></i></div><span>7</span></div>
+                <div class="row"><span>Pressure</span><div class="track"><i class="fill" style="width:78%; background: linear-gradient(90deg,#b2534f,#ff8360);"></i></div><span>8</span></div>
+            </div>
+        </div>
+        <p class="sub fragment fade-up">Example values for illustration.</p>
+    </section>
+    <section data-auto-animate>
+        <h2>One good message turns it around</h2>
+        <div class="card fragment fade-up" style="margin: 0.6em auto; width: 60%;">
+            <p class="sub">Mya after one specific, low-pressure reply</p>
+            <div class="bars" data-bars>
+                <div class="row"><span>Engagement</span><div class="track"><i class="fill" style="width:72%"></i></div><span>7</span></div>
+                <div class="row"><span>Trust</span><div class="track"><i class="fill" style="width:66%"></i></div><span>6</span></div>
+                <div class="row"><span>Irritation</span><div class="track"><i class="fill" style="width:12%; background: linear-gradient(90deg,#3fbf6f,#4ade80);"></i></div><span>1</span></div>
+                <div class="row"><span>Pressure</span><div class="track"><i class="fill" style="width:8%; background: linear-gradient(90deg,#3fbf6f,#4ade80);"></i></div><span>1</span></div>
+            </div>
+        </div>
+        <p class="sub fragment fade-up">The engine rescales persona state every turn — the debrief shows exactly which message moved which bar.</p>
+    </section>
+
+    <!-- 5 · Breadth -->
+    <section data-transition="fade">
+        <h2>One engine, many markets</h2>
+        <p class="fragment fade-up">The same state-machine and coaching mechanics power free drills across verticals:</p>
+        <div class="grid4 fragment fade-up" style="margin-top:.6em;">
+            <div class="card"><h3 style="font-size:1.1rem;">Modern dating</h3><p class="sub">Eight personas, twelve drills</p></div>
+            <div class="card"><h3 style="font-size:1.1rem;">De-escalation</h3><p class="sub">High-conflict co-parenting; defuse without surrender</p></div>
+            <div class="card"><h3 style="font-size:1.1rem;">Executive comms</h3><p class="sub">Price objections, cold outreach to principals</p></div>
+            <div class="card"><h3 style="font-size:1.1rem;">Social nuance</h3><p class="sub">Banter, teasing, boundaries with friends</p></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1em;">Each vertical rides a public <strong class="hl">free demo funnel</strong> (personas, hands-on, no signup) straight into its paid curriculum.</p>
+    </section>
+
+    <!-- 6 · Revenue -->
+    <section>
+        <h2>Revenue today: one-time, high-margin content</h2>
+        <div class="grid2 fragment fade-up" style="margin-top:1em;">
+            <div class="card pricecard">
+                <div class="amount">$97</div>
+                <p><strong>The Modern Dating Playbook</strong> &amp; specialty tracks — 4 video modules + PDF + drills mapped to every lesson + 6 months unlimited simulator access.</p>
+            </div>
+            <div class="card pricecard">
+                <div class="amount">$147</div>
+                <p><strong>The Executive Playbook</strong> — business communication track with the same structure.</p>
+            </div>
+        </div>
+        <ul class="fragment fade-up" style="margin-top:1em;">
+            <li>Free turns (3) act as the conversion meter, with a blurred <strong class="coin">persona-state</strong> teaser as the gate</li>
+            <li>Auto-provisioned enrollments by payment webhook — the funnel runs itself</li>
+            <li>Neighbor niches (etiquette guides) rank organically into the same funnel</li>
+        </ul>
+    </section>
+
+    <!-- 7 · The tech advantage -->
+    <section data-transition="fade">
+        <h2>Privacy-first architecture is the moat</h2>
+        <div class="grid2 fragment fade-up" style="margin-top:.8em;">
+            <div class="card">
+                <h3 style="font-size:1.3rem;">Self-contained</h3>
+                <ul>
+                    <li>Single Go binary wrapping an embedded database (PocketBase)</li>
+                    <li>Runs against <strong class="hl">local / OpenAI-compatible models</strong> (LM Studio today)</li>
+                    <li>No cloud keys, no telemetry, no third-party API dependency</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3 style="font-size:1.3rem;">What that buys</h3>
+                <ul>
+                    <li><strong class="hl">Zero marginal LLM cost</strong> under self-hosted models</li>
+                    <li>Conversations <strong class="hl">never leave the box</strong> — a genuine product promise, not a policy page</li>
+                    <li>Portable: demo → prosumer → enterprise (schools, coaching clinics) on day one</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8 · Why now -->
+    <section data-transition="fade">
+        <h2>Why now</h2>
+        <div class="grid3 fragment fade-up" style="margin-top:1em;">
+            <div class="card"><div class="stat"><div class="num">Local LLMs</div><div class="lbl">consumer hardware runs 7–20B models fast</div></div></div>
+            <div class="card"><div class="stat"><div class="num">OpenAI API</div><div class="lbl">de-facto standard — swap providers freely</div></div></div>
+            <div class="card"><div class="stat"><div class="num">Loneliness</div><div class="lbl">texting anxiety is a mainstream, self-recognized problem</div></div></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.2em;">Coaching and courses exist; <strong class="coin">rehearsal</strong> didn't. We built the one that was missing.</p>
+    </section>
+
+    <!-- 9 · Roadmap -->
+    <section>
+        <h2>Roadmap</h2>
+        <table class="nice fragment fade-in" style="margin-top:.6em;">
+            <tr><th>Horizon</th><th>What</th></tr>
+            <tr><td class="fragment fade-up"><strong class="hl">Shipped</strong></td><td class="fragment fade-up">8 demo funnels · 7 landing pages · simulation/training modes · coach &amp; debrief engine · persona memory · self-service accounts &amp; data deletion · 4 themes · mobile-first</td></tr>
+            <tr><td class="fragment fade-up"><strong class="coin">Next</strong></td><td class="fragment fade-up">Cloud-hosted tier from the same binary · deeper cross-session memory · roster expansion (18+ personas) · replay-vs-spreadsheet progress tracking</td></tr>
+            <tr><td class="fragment fade-up"><strong class="chip-pink">Later</strong></td><td class="fragment fade-up">Voice notes via ASR/TTS · group-chat drills · B2B licensing (coaches, HR training, schools) · marketplace for persona authors</td></tr>
+        </table>
+    </section>
+
+    <!-- 10 · The ask -->
+    <section data-transition="fade">
+        <h1 style="font-size:2.4rem;">The working product is <span style="color:var(--gold);">on the shelf</span></h1>
+        <p class="fragment fade-up" style="margin-top:1em;">What funding accelerates:</p>
+        <div class="grid3 fragment fade-up" style="margin-top:.8em;">
+            <div class="card"><h3 style="font-size:1.15rem;">Cloud tier</h3><p class="sub">Managed hosting so users skip the local-model step</p></div>
+            <div class="card"><h3 style="font-size:1.15rem;">Content pipeline</h3><p class="sub">Systematic production of drills, personas and courses</p></div>
+            <div class="card"><h3 style="font-size:1.15rem;">Growth experiments</h3><p class="sub">Paid tests across the eight existing funnels</p></div>
+        </div>
+        <p class="fragment fade-up" style="margin-top:1.6em;">Try it yourself: load the home page and text Tessa — the demo is the demo of the product<strong class="hl">, not a video of it</strong>.</p>
+    </section>
+
+</div>
+</div>
+<script src="./reveal/reveal.js"></script>
+<script>
+    Reveal.initialize({
+        hash: true,
+        transition: 'slide',
+        transitionSpeed: 'default',
+        navigationMode: 'linear',
+        width: 1400,
+        height: 900,
+        margin: 0.06,
+        // gently stagger auto-animate bar width changes
+        autoAnimateDuration: 1.0,
+    });
+</script>
+</body>
+</html>
