@@ -1,4 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "lsp": true
+  "lsp": true,
+  "permission": {
+    "bash": {
+      "*scripts/verify.ps1*": "allow",
+      "go test *": "allow",
+      "go vet *": "allow",
+      "go build *": "allow",
+      "gofmt *": "allow"
+    }
+  }
 }
