@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone local-replace dependency (PocketFlowGo)
+        # go.mod `replace github.com/lalolv/PocketFlowGo => ./PocketFlowGo-main/PocketFlowGo-main`
+        # requires this directory to exist. The replace target is intentionally
+        # untracked; CI materializes upstream HEAD there (verified identical to
+        # the local snapshot apart from line endings).
+        run: mkdir -p PocketFlowGo-main && git clone --depth 1 https://github.com/lalolv/PocketFlowGo PocketFlowGo-main/PocketFlowGo-main
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./... -count=1
