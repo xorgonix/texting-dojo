@@ -47,3 +47,6 @@ dump_codebase.sh
 
 # Local application configuration
 config.json
+
+# Editor backup artifacts (*.go.NNNNNN)
+*.go.[0-9]*
