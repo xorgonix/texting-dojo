@@ -7,6 +7,9 @@ pocketbase.exe
 pb_data/
 pb_migrations/
 
+# Local database snapshots (scripts/backup.ps1 output)
+backups/
+
 # Go
 *.exe~
 *.dll
