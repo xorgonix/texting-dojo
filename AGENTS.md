@@ -10,6 +10,8 @@
   (502 = LLM down but graceful, still a pass), then tears down. `-SkipDemo` skips the
   LLM turn. It refuses to run if the port is already listening — stop the instance
   instead of force-killing.
+- Backup: `pwsh -NoProfile -File scripts/backup.ps1` zips `pb_data/` into `backups/`
+  (keeps 7; `backups/` is gitignored). Refuses to run while an instance is listening.
 - NEVER just stop the `go` process when you started `go run . serve`: kill the whole
   process tree (the actual `texting-dojo` child binary outlives `go` and leaves a
   stale instance bound to the port that serves stale templates).
@@ -21,6 +23,7 @@
   `llm/` (OpenAI-compatible client targeting LM Studio; prompts live in `llm/prompts.go`).
 - Collections: no migrations. Schema is registered and seeded on every bootstrap via
   `models.RegisterCollections` / `models.SeedContent` (main.go OnBootstrap hook).
+  Full component/sequence/ER diagrams live in `docs/SYSTEM.md`.
 - Background scheduler in `handlers/scheduler.go` sends delayed persona messages;
   interval set by `scheduler.poll_interval_seconds` in config.
 - `llm.use_server_host: true` rewrites the LLM base URL host to the machine's LAN IPv4,
