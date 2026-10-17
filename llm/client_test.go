@@ -105,3 +105,114 @@ func TestParseJSONObjectRejectsNull(t *testing.T) {
 		t.Fatal("parseJSONObject(null) returned no error")
 	}
 }
+
+func TestChatCompletionRetriesOnTransientErrorThenSucceeds(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer r.Body.Close()
+		calls++
+		if calls <= 2 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		json.NewEncoder(w).Encode(SUCCESSChatResponse("model is fine again"))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "", "test-model", 5*time.Second)
+	resp, err := client.ChatCompletion([]ChatMessage{{Role: "user", Content: "hi"}}, 0.7, 100)
+	if err != nil {
+		t.Fatalf("ChatCompletion with transient 503s returned error: %v", err)
+	}
+	if resp.Choices[0].Message.Content != "model is fine again" {
+		t.Fatalf("content = %q", resp.Choices[0].Message.Content)
+	}
+	if calls != 3 {
+		t.Fatalf("LLM calls = %d, want 3 (two 503s + success)", calls)
+	}
+}
+
+func TestChatCompletionDoesNotRetryOnClientError(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer r.Body.Close()
+		calls++
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "", "test-model", 5*time.Second)
+	_, err := client.ChatCompletion([]ChatMessage{{Role: "user", Content: "hi"}}, 0.7, 100)
+	if err == nil {
+		t.Fatal("ChatCompletion with a 400 returned no error")
+	}
+	if calls != 1 {
+		t.Fatalf("LLM calls = %d, want 1 (400 must not be retried)", calls)
+	}
+}
+
+func TestChatCompletionJSONRetriesTruncatedPayloadWithHigherCap(t *testing.T) {
+	var caps []int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer r.Body.Close()
+		var request ChatRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		caps = append(caps, request.MaxTokens)
+		if request.MaxTokens == 2048 {
+			json.NewEncoder(w).Encode(SUCCESSChatResponseFmt(`{"reply": "trunca`, `"length"`))
+			return
+		}
+		json.NewEncoder(w).Encode(SUCCESSChatResponseFmt(`{"reply": "whole payload now"}`, `"stop"`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "", "test-model", 5*time.Second)
+	result, err := client.ChatCompletionJSON([]ChatMessage{{Role: "user", Content: "hi"}}, 0.7)
+	if err != nil {
+		t.Fatalf("ChatCompletionJSON with a truncated payload returned error: %v", err)
+	}
+	if result["reply"] != "whole payload now" {
+		t.Fatalf("reply = %v, want the retried payload", result["reply"])
+	}
+	if len(caps) != 2 || caps[0] != DefaultJSONMaxTokens || caps[1] != 2*DefaultJSONMaxTokens {
+		t.Fatalf("max_tokens sequence = %v, want [%d %d]", caps, DefaultJSONMaxTokens, 2*DefaultJSONMaxTokens)
+	}
+}
+
+func TestChatCompletionJSONDoesNotRetryTruncationBeyondBoundedCap(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer r.Body.Close()
+		calls++
+		json.NewEncoder(w).Encode(SUCCESSChatResponseFmt(`{`, `"length"`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "", "test-model", 5*time.Second)
+	_, _, err := client.ChatCompletionJSONWithUsage([]ChatMessage{{Role: "user", Content: "hi"}}, 0.7, MaxJSONRetryTokens)
+	if err == nil {
+		t.Fatal("expected an error for a payload truncated at the bounded cap")
+	}
+	if calls != 1 {
+		t.Fatalf("LLM calls = %d, want 1 (cap already at the retry bound)", calls)
+	}
+}
+
+// SUCCESSChatResponse builds an OpenAI-shaped response with the given content
+// and finish_reason="stop".
+func SUCCESSChatResponse(content string) map[string]any {
+	return SUCCESSChatResponseFmt(content, `"stop"`)
+}
+
+// SUCCESSChatResponseFmt is SUCCESSChatResponse with an explicit
+// finish_reason literal (caller supplies the quoting).
+func SUCCESSChatResponseFmt(content, finishReason string) map[string]any {
+	return map[string]any{
+		"choices": []any{map[string]any{
+			"message":       map[string]any{"role": "assistant", "content": content},
+			"finish_reason": json.RawMessage(finishReason),
+		}},
+	}
+}

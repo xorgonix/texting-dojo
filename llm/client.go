@@ -3,8 +3,10 @@ package llm
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"strings"
 	"time"
@@ -95,20 +97,81 @@ func (c *Client) HealthCheck() error {
 }
 
 func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, maxTokens int) (*ChatResponse, error) {
-	req := ChatRequest{
+	requestBody, err := json.Marshal(ChatRequest{
 		Model:       c.Model,
 		Messages:    messages,
 		Temperature: temperature,
 		MaxTokens:   maxTokens,
 		Stream:      false,
-	}
-
-	body, err := json.Marshal(req)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	httpReq, err := http.NewRequest("POST", c.BaseURL+"/v1/chat/completions", bytes.NewReader(body))
+	// Local inference backends (LM Studio on a laptop, another dev's box on the
+	// LAN) hiccup: the model swaps, a request reorders behind a long generation,
+	// a proxy drops. Transient transport errors, 5xx and 429 are retried with
+	// short backoff; 4xx other than 429 mean the request itself is wrong and
+	// retrying would just repeat it.
+	var response *ChatResponse
+	started := time.Now()
+	for attempt := 0; ; attempt++ {
+		if attempt > 0 && attempt <= chatMaxRetries {
+			delay := chatRetryDelay(attempt)
+			debuglog.Printf("llm: chat retry attempt=%d/%d delay=%v model=%s", attempt, chatMaxRetries, delay.Round(time.Millisecond), c.Model)
+			time.Sleep(delay)
+		}
+
+		response, err = c.sendChatCompletion(requestBody, temperature, maxTokens)
+		if err == nil {
+			break
+		}
+
+		var chatErr *chatError
+		if !errors.As(err, &chatErr) || !chatErr.retryable || attempt >= chatMaxRetries {
+			break
+		}
+	}
+	duration := time.Since(started).Round(time.Millisecond)
+	if response == nil {
+		debuglog.Printf("llm: chat request failed model=%s duration=%s error=%v", c.Model, duration, err)
+		return nil, err
+	}
+	return response, nil
+}
+
+// chatMaxRetries is the number of retries AFTER the first attempt.
+const chatMaxRetries = 2
+
+// chatRetryDelay returns the sleep before the given retry (1-based), with a
+// 1-in-6 random jitter so concurrent callers spread out instead of thundering.
+func chatRetryDelay(attempt int) time.Duration {
+	base := time.Duration(attempt) * 750 * time.Millisecond
+	if attempt > 2 {
+		base = time.Duration(attempt) * 1200 * time.Millisecond
+	}
+	jitter := time.Duration(rand.Intn(250)) * time.Millisecond
+	return base + jitter
+}
+
+// chatError marks HTTP-level LLM failures and whether they are worth
+// retrying: transient transport errors, HTTP 5xx, and HTTP 429 are retryable;
+// other statuses mean the request itself is wrong.
+type chatError struct {
+	status    int
+	body      string
+	retryable bool
+}
+
+func (e *chatError) Error() string {
+	if e.status == 0 {
+		return fmt.Sprintf("transport error: %s", e.body)
+	}
+	return fmt.Sprintf("API error (status %d): %s", e.status, e.body)
+}
+
+func (c *Client) sendChatCompletion(requestBody []byte, temperature float64, maxTokens int) (*ChatResponse, error) {
+	httpReq, err := http.NewRequest("POST", c.BaseURL+"/v1/chat/completions", bytes.NewReader(requestBody))
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
@@ -119,11 +182,11 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 	}
 
 	started := time.Now()
-	debuglog.Printf("llm: chat request started model=%s messages=%d request_bytes=%d temperature=%.1f max_tokens=%d", c.Model, len(messages), len(body), temperature, maxTokens)
+	debuglog.Printf("llm: chat request started model=%s request_bytes=%d temperature=%.1f max_tokens=%d", c.Model, len(requestBody), temperature, maxTokens)
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
-		debuglog.Printf("llm: chat request failed model=%s duration=%s error=%v", c.Model, time.Since(started).Round(time.Millisecond), err)
-		return nil, fmt.Errorf("send request: %w", err)
+		debuglog.Printf("llm: chat request transport error model=%s duration=%s error=%v", c.Model, time.Since(started).Round(time.Millisecond), err)
+		return nil, &chatError{body: err.Error(), retryable: true}
 	}
 	defer resp.Body.Close()
 
@@ -134,7 +197,8 @@ func (c *Client) ChatCompletion(messages []ChatMessage, temperature float64, max
 
 	debuglog.Printf("llm: chat response model=%s status=%d duration=%s response_bytes=%d", c.Model, resp.StatusCode, time.Since(started).Round(time.Millisecond), len(respBody))
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
+		retryable := resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests
+		return nil, &chatError{status: resp.StatusCode, body: string(respBody), retryable: retryable}
 	}
 
 	var chatResp ChatResponse
@@ -162,6 +226,9 @@ type CallTelemetry struct {
 	Model            string
 	PromptTokens     int
 	CompletionTokens int
+	// Truncated is true when the response was cut off by the token cap
+	// (finish_reason="length"), regardless of whether the payload parsed.
+	Truncated bool
 }
 
 // DefaultJSONMaxTokens is the completion cap for JSON payloads that do not set
@@ -187,9 +254,30 @@ func (c *Client) ChatCompletionJSONWithMaxTokens(messages []ChatMessage, tempera
 	return result, err
 }
 
+// MaxJSONRetryTokens bounds the doubled cap used by the truncated-JSON retry.
+// Higher than this, the payload is understood to be a runaway generation — a
+// bigger budget would only make it run away longer.
+const MaxJSONRetryTokens = 4096
+
 // ChatCompletionJSONWithUsage parses the JSON payload and returns token usage
 // telemetry alongside it so callers can record flow_runs rows.
+//
+// When the model reports finish_reason="length" and the payload does not
+// parse, the call is retried once with a doubled token cap (bounded by
+// MaxJSONRetryTokens): truncation is the most common cause of unparseable
+// JSON from capped local models, and a re-roll at a higher cap usually
+// completes the payload instead of reproducing the truncation.
 func (c *Client) ChatCompletionJSONWithUsage(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, CallTelemetry, error) {
+	resp, usage, err := c.completeJSON(messages, temperature, maxTokens)
+	if err != nil && usage.Truncated && maxTokens > 0 && maxTokens*2 <= MaxJSONRetryTokens {
+		retryCap := maxTokens * 2
+		debuglog.Printf("llm: json payload truncated (finish_reason=length); retrying once with max_tokens=%d", retryCap)
+		return c.completeJSON(messages, temperature, retryCap)
+	}
+	return resp, usage, err
+}
+
+func (c *Client) completeJSON(messages []ChatMessage, temperature float64, maxTokens int) (map[string]any, CallTelemetry, error) {
 	resp, err := c.ChatCompletion(messages, temperature, maxTokens)
 	if err != nil {
 		return nil, CallTelemetry{}, err
@@ -202,6 +290,9 @@ func (c *Client) ChatCompletionJSONWithUsage(messages []ChatMessage, temperature
 		Model:            c.Model,
 		PromptTokens:     resp.Usage.PromptTokens,
 		CompletionTokens: resp.Usage.CompletionTokens,
+	}
+	if strings.EqualFold(resp.Choices[0].FinishReason, "length") {
+		usage.Truncated = true
 	}
 
 	choice := resp.Choices[0]
